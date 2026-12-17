@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=12" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=12" />
-    <link rel="manifest" href="manifest.webmanifest?v=12" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=13" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=13" />
+    <link rel="manifest" href="manifest.webmanifest?v=13" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -355,7 +355,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=12" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=13" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -692,6 +692,8 @@
       var playerReady = false;
       var loadedVideoId = "";
       var pendingPart = null; /* API 還沒好時先記下要載入的 part */
+      var lastPlayRetry = 0; /* 看門狗上次重送 play 的時間 */
+      var blockedSince = 0; /* running 卻停在 paused/cued 的起始時間 */
 
       function setLoading(on, label) {
         var el = $("loading");
@@ -738,20 +740,21 @@
         var t = (seekTo == null ? part.def.start : seekTo);
         segIdx = segAt(part, t);
         renderStep(t);
+        blockedSince = 0;
+        lastPlayRetry = Date.now();
+        /* 載入中只在要自動播放時顯示，影片真正 PLAYING 時立刻消失 */
+        setLoading(!!autoplay);
         if (!player || !playerReady) {
           pendingPart = { idx: idx, seekTo: t, autoplay: autoplay };
-          setLoading(state === "running");
           return;
         }
         pendingPart = null;
         if (loadedVideoId === part.def.videoId) {
           try { player.seekTo(t, true); } catch (e) {}
           if (autoplay) playNow(); else pauseNow();
-          setLoading(false);
           return;
         }
         loadedVideoId = part.def.videoId;
-        setLoading(state === "running");
         var opts = { videoId: part.def.videoId, startSeconds: t, endSeconds: part.def.end };
         try {
           if (autoplay) { player.loadVideoById(opts); playNow(); }
@@ -798,13 +801,24 @@
               } else if (e.data === YT.PlayerState.BUFFERING) {
                 if (state === "running") setLoading(true);
               } else if (e.data === YT.PlayerState.PAUSED) {
-                /* 不管是我們按暫停還是播放器自己停下，都蓋乾淨遮罩，
-                   不讓 YouTube 暫停卡片的標題／更多影片／logo 露出來 */
-                if (state === "running" || state === "paused" || state === "ready") {
+                if (state === "running") {
+                  /* 剛進入課程載入途中播放器自己停下（cue 完成等）：
+                     不是使用者按暫停，不要蓋遮罩卡住，立刻重送 play，
+                     載入中維持到真正 PLAYING 才消失，不用按跳過 */
+                  setLoading(true);
+                  setTimeout(function () {
+                    if (state === "running") playNow();
+                  }, 300);
+                } else if (state === "paused" || state === "ready") {
+                  /* 使用者按暫停：蓋乾淨遮罩，不讓 YouTube 暫停卡片
+                     的標題／更多影片／logo 露出來 */
                   hideTap();
                   setLoading(false);
                   showPauseMask(true);
                 }
+              } else if (e.data === YT.PlayerState.CUED || e.data === YT.PlayerState.UNSTARTED) {
+                /* 載入完成停在 cued/unstarted 時，若課程已在 running 直接播 */
+                if (state === "running") playNow();
               } else if (e.data === YT.PlayerState.ENDED) {
                 if (state === "running") advancePart();
               }
@@ -874,11 +888,51 @@
       function stopTick() {
         if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       }
+      /* 看門狗：running 卻沒在播時自動重送 play，不讓使用者卡在載入中
+         還要按跳過才正常；真正 PLAYING 的當下立刻消載入與遮罩。
+         若瀏覽器擋自動播放、重試多秒仍停住，才顯示點畫面播放（手勢內必播）。 */
+      function watchPlayback() {
+        if (state !== "running" || !player || !playerReady) return;
+        var ps;
+        try { ps = player.getPlayerState(); } catch (e) { return; }
+        if (ps === 1) { /* PLAYING */
+          blockedSince = 0;
+          setLoading(false);
+          hideTap();
+          showPauseMask(false);
+          return;
+        }
+        var now = Date.now();
+        if (ps === 3) { /* BUFFERING：真的在載入，維持載入中 */
+          blockedSince = 0;
+          setLoading(true);
+          return;
+        }
+        if (ps === 2 || ps === 5 || ps === -1) { /* PAUSED / CUED / UNSTARTED */
+          setLoading(true);
+          if (!blockedSince) blockedSince = now;
+          if (now - lastPlayRetry > 1200) {
+            lastPlayRetry = now;
+            playNow();
+          }
+          if (now - blockedSince > 6000 && $("tap-play").classList.contains("hidden")) {
+            showTap("點畫面播放");
+          }
+        }
+      }
       function tick() {
         if (state !== "running" || !session || !playerReady) return;
         var part = currentPart();
+        watchPlayback();
         var t = playerTime();
         if (t >= part.def.end - 0.15) { advancePart(); return; }
+        /* 剛 loadVideoById 時 getCurrentTime 可能還是 0，先用本段起點
+           顯示倒數，不要算出錯誤秒數，等影片真正播到起點再同步 */
+        if (t < part.def.start - 0.25) {
+          var seg0 = currentSeg();
+          if (seg0) { renderCount(seg0.start); renderBar(seg0.start); }
+          return;
+        }
         var idx = segAt(part, t);
         if (idx !== segIdx) {
           segIdx = idx;
@@ -914,6 +968,8 @@
       function startRun() {
         state = "running";
         showPauseMask(false);
+        setLoading(true); /* 真正 PLAYING 時由事件／看門狗立刻消掉 */
+        blockedSince = 0;
         renderStep();
         playNow(); /* 開始鍵手勢內直接開原影片聲音播放 */
         startTick();
@@ -932,6 +988,8 @@
       function resumeRun() {
         state = "running";
         showPauseMask(false);
+        setLoading(true); /* 真正 PLAYING 時立刻消掉 */
+        blockedSince = 0;
         renderStep();
         playNow();
         hideTap();
@@ -952,10 +1010,15 @@
       }
       function openCourse(course) {
         session = buildSession(course);
-        state = "ready";
+        /* 點課程就直接開始播放：不再先 cue 停在待開始、等按開始才 play
+           （cue 未完成時 play 會被吃掉，卡在載入中要按跳過才正常）。
+           在點課程的手勢內直接 loadVideoById 自動播放含原聲，
+           載入中在影片真正 PLAYING 時立刻消失。 */
+        state = "running";
         stopTick();
         hideTap();
-        showPauseMask(true); /* 待開始也蓋遮罩，不露 YouTube 縮圖標題 */
+        showPauseMask(false);
+        setLoading(true);
         $("play-area").classList.remove("hidden");
         $("done-area").classList.add("hidden");
         elSelect.classList.add("hidden");
@@ -965,7 +1028,9 @@
         setTimeout(fitStage, 120);
         setTimeout(fitStage, 400);
         setTimeout(fitStage, 900);
-        loadPart(0, null, false);
+        loadPart(0, null, true);
+        startTick(); /* 看門狗盯著，沒播就自動重送 play */
+        requestWake();
       }
       function backToSelect() {
         state = "select";
@@ -986,7 +1051,7 @@
           try { player.seekTo(t, true); } catch (e) {}
           segIdx = segAt(currentPart(), t);
           renderStep(t);
-          if (autoplay) playNow();
+          if (autoplay) { setLoading(true); blockedSince = 0; playNow(); }
         }
       }
       function moveSegStart(part, moveIndex) {
@@ -1152,6 +1217,7 @@
         e.stopPropagation();
         if (state === "paused") resumeRun();
         else if (state === "ready") startRun();
+        else if (state === "running") playNow(); /* 卡住時點畫面任何地方就重送 play */
       });
       $("shield").addEventListener("contextmenu", function (e) { e.preventDefault(); });
       $("shield").addEventListener("dragstart", function (e) { e.preventDefault(); });
