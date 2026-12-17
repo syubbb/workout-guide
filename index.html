@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=10" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=10" />
-    <link rel="manifest" href="manifest.webmanifest?v=10" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=12" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=12" />
+    <link rel="manifest" href="manifest.webmanifest?v=12" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -172,19 +172,21 @@
          所以 #yt-holder 的 inset:0 也會套到 iframe 上，必須在下面用更高
          權重的選擇器把 iframe 拉回正中央，否則影片會被釘在左上角只露一角。 */
       #yt-holder { position: absolute; inset: 0; pointer-events: none !important; }
-      /* 影片放大並上移：內容高度約舞台的 120%、頂部裁約 15%，
-         YouTube 標題列＋頻道頭像、影片右上角燒入的圓圈倒數都裁出畫面，
-         人物全身仍完整入鏡。iframe 本身比 16:9 更高（上下留黑邊區），
-         YouTube 的標題列與底部 logo／更多影片／分享圖示落在黑邊區，
-         再被舞台邊緣裁掉，不疊在人物身上。
-         JS fitVideo 會再依實際像素精準設定，這裡是後備。 */
+      /* 影片放大並上移：頂部裁掉 YouTube 標題列＋頻道頭像與影片
+         右上角燒入的圓圈倒數，只留我們自己的倒數，人物全身完整入鏡。
+         後備定位只用百分比、左緣釘在 0：絕不用 left:50%＋translate，
+         那正是影片被推到舞台右半、左半片黑的原因（translate 一旦被
+         JS 的 transform:none 蓋掉，left:50% 就把影片推走一半）。
+         iframe 比 16:9 更高（上下留黑邊區），YouTube 標題列與底部
+         logo／更多影片落在黑邊區，再被舞台邊緣裁掉，不疊在人物身上。
+         JS fitVideo 會再依實際像素精準置中，這裡只是後備。 */
       .video-wrap iframe, .video-wrap iframe#yt-holder {
         position: absolute;
-        top: -32cqh !important; left: 50% !important;
-        right: auto !important; bottom: auto !important;
-        transform: translateX(-54%);
-        width: clamp(92cqw, 213.33cqh, 112cqw);
-        height: clamp(calc(51.75cqw + 28cqh), 148cqh, calc(63cqw + 28cqh));
+        left: 0; right: auto; bottom: auto;
+        top: -28%;
+        transform: none;
+        width: 100%;
+        height: 140%;
         border: 0; display: block; background: #000;
         pointer-events: none !important;
       }
@@ -223,7 +225,7 @@
       .tap-play svg { width: 22px; height: 22px; flex: none; }
       /* 不再用上下漸層黑幕遮影片；資訊改成小塊半透明底貼在四個角落 */
       .shade { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
-      .hud { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 58px; pointer-events: none; }
+      .hud { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 60px; pointer-events: none; }
 
       /* 上半部只留小小 01/22 與下一個動作名一行小字，
          不再有英文課程名／長課程名／next exercise 整條帶遮住影片 */
@@ -232,11 +234,13 @@
         padding: 8px 10px 0;
       }
       .course-tag {
-        background: rgba(0,0,0,.28); border-radius: 999px; padding: 4px 10px;
+        background: rgba(0,0,0,.38); border-radius: 999px; padding: 6px 16px 7px;
       }
       .course-tag .prog {
-        font-family: var(--serif-en); font-size: 12px; letter-spacing: .18em;
+        font-family: var(--serif-en); font-weight: 600;
+        font-size: clamp(26px, 8cqh, 38px); letter-spacing: .14em; line-height: 1.15;
         color: var(--paper); font-variant-numeric: tabular-nums; white-space: nowrap;
+        text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
       .next-strip {
         background: rgba(0,0,0,.28); color: var(--paper); flex: none;
@@ -267,15 +271,22 @@
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
-      /* 倒數只留我們這一個：右下角小膠囊秒數、半透明，
-         不再用 WORK/REST 大板塊擋人（影片右上角圓圈倒數已裁出畫面） */
+      /* 倒數只留我們這一個 WORK/REST：角落小膠囊、半透明，
+         WORK 字樣保留、秒數放大到清楚可讀，不用大板塊擋人；
+         影片右上角燒入的圓圈倒數由 fitVideo 裁出畫面，不重複出現 */
       .count-block {
-        background: rgba(0,0,0,.32); color: var(--paper); flex: none;
-        border-radius: 999px; padding: 2px 12px 3px;
+        background: rgba(0,0,0,.38); color: var(--paper); flex: none;
+        border-radius: 999px; padding: 4px 16px 5px;
+        display: flex; align-items: baseline; gap: 9px;
+      }
+      .count-lbl {
+        font-family: var(--serif-en); font-size: 14px; font-weight: 600;
+        letter-spacing: .3em; text-indent: .1em; opacity: .82;
+        text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
       .count {
         font-family: var(--serif-en); font-weight: 600; line-height: 1.15;
-        font-size: clamp(19px, 5.6cqh, 27px); letter-spacing: .04em;
+        font-size: clamp(36px, 10.5cqh, 50px); letter-spacing: .04em;
         font-variant-numeric: tabular-nums; min-width: 2ch; text-align: center;
         text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
@@ -344,7 +355,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=10" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=12" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -352,7 +363,6 @@
               </div>
             </div>
             <div class="select-actions">
-              <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
               <button class="login-btn" id="login-btn" type="button">登入 Premium</button>
               <p class="login-note">加入主畫面：分享 → 加入主畫面</p>
             </div>
@@ -389,6 +399,7 @@
                   <p class="move-tip" id="move-tip"></p>
                 </div>
                 <div class="count-block">
+                  <span class="count-lbl" id="count-lbl">WORK</span>
                   <div class="count" id="count">30</div>
                 </div>
               </div>
@@ -400,7 +411,6 @@
               <button class="ctl main" id="btn-main" type="button"></button>
               <button class="ctl" id="btn-skip" type="button"></button>
               <button class="ctl icon-only" id="btn-restart" type="button" aria-label="重新開始"></button>
-              <button class="ctl icon-only voice-toggle" type="button" aria-label="語音開關"></button>
             </div>
             <button class="tap-play hidden" id="tap-play" type="button">
               <svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M8 5.5v13l11-6.5z"/></svg>
@@ -440,7 +450,7 @@
 
       /* 影片放大上移裁掉上半部文字：內容高度約舞台的 120%、頂部裁約
          15%，YouTube 標題列＋頻道頭像與影片右上角燒入的圓圈倒數都
-         裁出畫面，只留我們右下角一個小倒數；人物全身仍完整入鏡。
+         裁出畫面，只留我們右下角一個倒數；人物全身仍完整入鏡。
          iframe 本身比 16:9 更高（上下各留約 14% 舞台高的黑邊區，
          影片在 iframe 內垂直置中），YouTube 標題列與底部 logo／
          更多影片／分享圖示落在黑邊區再被舞台邊緣裁掉。
@@ -457,17 +467,27 @@
         var vw = Math.min(cw * 1.12, Math.max(cw * 0.92, ch * 16 / 9 * 1.20));
         var vh = vw * 9 / 16;
         var extra = ch * 0.14; /* iframe 上下黑邊區：YT 介面落在此處被裁掉 */
-        var vTop = Math.max(-vh * 0.15, (ch - vh) / 2 - ch * 0.10);
-        var vLeft = (cw - vw) / 2 - Math.max(0, vw - cw) * 0.25;
-        ifr.style.position = "absolute";
-        ifr.style.top = (vTop - extra) + "px";
-        ifr.style.left = vLeft + "px";
-        ifr.style.right = "auto";
-        ifr.style.bottom = "auto";
-        ifr.style.transform = "none";
-        ifr.style.width = vw + "px";
-        ifr.style.height = (vh + extra * 2) + "px";
-        ifr.style.pointerEvents = "none";
+        /* 座標都在舞台未旋轉的版面座標算（clientWidth=舞台長邊），
+           舞台旋轉後自動對應手機方向，不可再交換軸 */
+        /* 影片比舞台高：底部貼齊舞台底（腳完整），多出來的全從頂部裁
+           （標題列／圓圈倒數在頂部）；比舞台矮時置中微上移 */
+        var vTop = vh >= ch ? Math.max(-vh * 0.17, ch - vh)
+                            : (ch - vh) / 2 - ch * 0.05;
+        /* 水平置中（寬度不超過舞台時左緣貼齊 0 附近，絕不推到右半）；
+           寬度超過舞台時左右均裁，圓圈倒數在頂部裁切區一併裁掉 */
+        var vLeft = (cw - vw) / 2;
+        /* 全部用 important 寫入，確保蓋過 CSS 後備與 #yt-holder inset:0，
+           否則 left:50% 殘留會把影片推到右半、上半片黑 */
+        var st = ifr.style;
+        st.setProperty("position", "absolute", "important");
+        st.setProperty("top", (vTop - extra) + "px", "important");
+        st.setProperty("left", vLeft + "px", "important");
+        st.setProperty("right", "auto", "important");
+        st.setProperty("bottom", "auto", "important");
+        st.setProperty("transform", "none", "important");
+        st.setProperty("width", vw + "px", "important");
+        st.setProperty("height", (vh + extra * 2) + "px", "important");
+        st.setProperty("pointer-events", "none", "important");
       }
       function cssVarPx(name) {
         try {
@@ -532,9 +552,7 @@
         prev: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 5v14"/><path class="fill" d="M19 6v12L9.5 12z"/></svg>',
         next: '<svg class="ic" viewBox="0 0 24 24"><path d="M18 5v14"/><path class="fill" d="M5 6v12l9.5-6z"/></svg>',
         restart: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/></svg>',
-        back: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
-        voiceOn: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path d="M18.4 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>',
-        voiceOff: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>'
+        back: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>'
       };
       function setBtn(el, icon, label) {
         el.innerHTML = IC[icon] + (label ? "<span>" + label + "</span>" : "");
@@ -656,57 +674,16 @@
       var segIdx = 0;
       var state = "select"; /* select | ready | running | paused | done */
       var tickTimer = null;
-      var voiceOn = false; /* 原影片聲音為預設，語音引導可開關、預設關 */
+      /* 只用原影片聲音，沒有語音引導 */
       var wakeLock = null;
-      var lastWarnKey = "";
 
       var $ = function (id) { return document.getElementById(id); };
       var elSelect = $("screen-select"), elPlayer = $("screen-player");
-      var elName = $("move-name"), elTip = $("move-tip"), elCount = $("count");
+      var elName = $("move-name"), elTip = $("move-tip"), elCount = $("count"), elCountLbl = $("count-lbl");
       var elMoveLbl = $("move-lbl");
       var elProgress = $("progress-text"), elNext = $("next-text"), elBar = $("bar-fill");
       var elMain = $("btn-main");
       var advancing = false;
-
-      var zhVoice = null;
-      function pickVoice() {
-        if (!("speechSynthesis" in window)) return;
-        var vs = speechSynthesis.getVoices();
-        zhVoice =
-          vs.filter(function (v) { return /^zh[-_]TW/i.test(v.lang); })[0] ||
-          vs.filter(function (v) { return /^zh[-_]HK/i.test(v.lang); })[0] ||
-          vs.filter(function (v) { return /^zh/i.test(v.lang); })[0] || null;
-      }
-      if ("speechSynthesis" in window) {
-        pickVoice();
-        speechSynthesis.onvoiceschanged = pickVoice;
-      }
-      function speak(text) {
-        if (!voiceOn || !("speechSynthesis" in window)) return;
-        speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = "zh-TW";
-        if (zhVoice) u.voice = zhVoice;
-        u.rate = 1.05;
-        speechSynthesis.speak(u);
-      }
-      function stopSpeak() {
-        if ("speechSynthesis" in window) speechSynthesis.cancel();
-      }
-      function updateVoiceButtons() {
-        document.querySelectorAll(".voice-toggle").forEach(function (b) {
-          var inSelect = !!b.closest("#screen-select");
-          setBtn(b, voiceOn ? "voiceOn" : "voiceOff", inSelect ? "語音引導" : "");
-          b.classList.toggle("off", !voiceOn);
-        });
-      }
-      document.querySelectorAll(".voice-toggle").forEach(function (b) {
-        b.addEventListener("click", function () {
-          voiceOn = !voiceOn;
-          if (!voiceOn) stopSpeak();
-          updateVoiceButtons();
-        });
-      });
 
       /* ===== YouTube 官方嵌入播放器 =====
          一個播放器全程重用；每堂課 loadVideoById 連續播到底，
@@ -760,7 +737,6 @@
         var part = currentPart();
         var t = (seekTo == null ? part.def.start : seekTo);
         segIdx = segAt(part, t);
-        lastWarnKey = "";
         renderStep(t);
         if (!player || !playerReady) {
           pendingPart = { idx: idx, seekTo: t, autoplay: autoplay };
@@ -783,6 +759,7 @@
         } catch (e) {}
         fitVideo();
         setTimeout(fitVideo, 300);
+        setTimeout(fitVideo, 900);
       }
 
       window.onYouTubeIframeAPIReady = function () {
@@ -861,6 +838,7 @@
         /* 左下角只顯示一行：動作名稱；休息時一行帶出下一個動作，不再顯示說明 */
         elName.textContent = isRest ? "休息 · 下一個：" + seg.move.name : seg.move.name;
         elTip.textContent = "";
+        elCountLbl.textContent = isRest ? "REST" : "WORK";
         elCount.classList.toggle("paused", state === "paused");
         /* 上半部只留小小 01/22；右上只留下一個動作名一行小字 */
         elProgress.textContent = pad2(seg.moveIndex + 1) + "/" + pad2(session.totalMoves);
@@ -889,13 +867,6 @@
         for (var i = 0; i < partIdx; i++) done += session.parts[i].dur;
         elBar.style.width = Math.min(100, (done / session.totalDur) * 100) + "%";
       }
-      function announceSeg(seg) {
-        if (seg.type === "rest") {
-          speak("休息，下一個是" + seg.move.name);
-        } else {
-          speak(seg.move.name + "。" + seg.move.tip);
-        }
-      }
       function startTick() {
         stopTick();
         tickTimer = setInterval(tick, 100);
@@ -911,27 +882,10 @@
         var idx = segAt(part, t);
         if (idx !== segIdx) {
           segIdx = idx;
-          lastWarnKey = "";
           renderStep(t);
-          announceSeg(currentSeg());
         } else {
           renderCount(t);
           renderBar(t);
-        }
-        var seg = currentSeg();
-        if (seg.type === "move" && voiceOn) {
-          var s = Math.ceil(seg.end - t - 0.001);
-          var key = partIdx + ":" + segIdx + ":" + s;
-          if (key !== lastWarnKey) {
-            if (s === 10) {
-              lastWarnKey = key;
-              var nm = nextMoveAfter(part, segIdx);
-              speak(nm ? "剩10秒，下一個是" + nm.name : "剩10秒，快完成了");
-            } else if (s <= 5 && s >= 1) {
-              lastWarnKey = key;
-              speak(String(s));
-            }
-          }
         }
       }
       function advancePart() {
@@ -939,8 +893,6 @@
         advancing = true;
         if (partIdx + 1 < session.parts.length) {
           loadPart(partIdx + 1, null, true); /* 下一堂自動連續播放 */
-          var seg = currentSeg();
-          if (seg) announceSeg(seg);
         } else {
           finish();
         }
@@ -963,7 +915,6 @@
         state = "running";
         showPauseMask(false);
         renderStep();
-        announceSeg(currentSeg());
         playNow(); /* 開始鍵手勢內直接開原影片聲音播放 */
         startTick();
         requestWake();
@@ -972,7 +923,6 @@
         state = "paused";
         showPauseMask(true);
         stopTick();
-        stopSpeak();
         pauseNow();
         hideTap();
         setLoading(false);
@@ -992,7 +942,6 @@
         state = "done";
         showPauseMask(false);
         stopTick();
-        stopSpeak();
         pauseNow();
         hideTap();
         setLoading(false);
@@ -1000,29 +949,28 @@
         $("play-area").classList.add("hidden");
         $("done-area").classList.remove("hidden");
         $("done-sub").textContent = session.course.title + "　·　" + session.totalMoves + " 個動作";
-        speak("完成，辛苦了");
       }
       function openCourse(course) {
         session = buildSession(course);
         state = "ready";
         stopTick();
-        stopSpeak();
         hideTap();
         showPauseMask(true); /* 待開始也蓋遮罩，不露 YouTube 縮圖標題 */
         $("play-area").classList.remove("hidden");
         $("done-area").classList.add("hidden");
         elSelect.classList.add("hidden");
         elPlayer.classList.remove("hidden");
-        fitStage(); /* 播放畫面顯示後重算，影片 16:9 置中滿版不歪 */
+        fitStage(); /* 播放畫面顯示後重算，影片置中滿版不歪 */
         requestAnimationFrame(fitStage);
         setTimeout(fitStage, 120);
+        setTimeout(fitStage, 400);
+        setTimeout(fitStage, 900);
         loadPart(0, null, false);
       }
       function backToSelect() {
         state = "select";
         showPauseMask(false);
         stopTick();
-        stopSpeak();
         releaseWake();
         pauseNow();
         hideTap();
@@ -1037,11 +985,9 @@
         } else {
           try { player.seekTo(t, true); } catch (e) {}
           segIdx = segAt(currentPart(), t);
-          lastWarnKey = "";
           renderStep(t);
           if (autoplay) playNow();
         }
-        if (state === "running") announceSeg(currentSeg());
       }
       function moveSegStart(part, moveIndex) {
         for (var i = 0; i < part.segments.length; i++) {
@@ -1131,7 +1077,6 @@
         b.addEventListener("click", function () { openCourse(c); });
         list.appendChild(b);
       });
-      updateVoiceButtons();
       /* 登入 Premium：加入主畫面後在 App 裡點，跳出 Google 登入窗口直接登入，
          不跳去瀏覽器、也不只開 accounts.google.com 首頁；
          登入完成關閉窗口（iOS 點完成／✕）就回到 App。
