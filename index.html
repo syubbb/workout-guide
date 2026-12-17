@@ -4,8 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
-    <title>運動語音引導</title>
+    <meta name="description" content="站立燃脂、腿部深度放鬆、背部放鬆" />
+    <meta name="theme-color" content="#000000" />
+    <!-- 加入主畫面：名稱、扁平插畫伸展 Logo、全螢幕開啟 -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="伸展運動" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2" />
+    <link rel="manifest" href="manifest.webmanifest?v=2" />
+    <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -58,6 +67,8 @@
       /* ===== 課程選擇 ===== */
       #screen-select .frame { display: flex; flex-direction: column; padding: 3.2vmin 5%; }
       .select-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .brand { display: flex; align-items: center; gap: 18px; min-width: 0; }
+      .brand-logo { width: clamp(58px, 15vmin, 92px); height: clamp(58px, 15vmin, 92px); flex: none; object-fit: cover; border-radius: 22%; }
       .brand-en {
         font-family: var(--serif-en); font-size: clamp(13px, 3.4vmin, 22px);
         letter-spacing: .55em; text-transform: uppercase; color: var(--dim);
@@ -299,14 +310,18 @@
       <section id="screen-select">
         <div class="frame">
           <div class="select-top">
-            <div>
-              <div class="brand-en">Voice Guided Workout</div>
-              <h1 class="brand-tc">運動語音引導</h1>
-              <div class="brand-rule"></div>
+            <div class="brand">
+              <img class="brand-logo" src="icon-192.png?v=2" alt="伸展運動 Logo" width="192" height="192" />
+              <div>
+                <div class="brand-en">Stretch &amp; Release</div>
+                <h1 class="brand-tc">伸展運動</h1>
+                <div class="brand-rule"></div>
+              </div>
             </div>
             <div class="select-actions">
               <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
               <p class="login-note">在瀏覽器登入 Google 帳號後，回來重新整理</p>
+              <p class="login-note">加入主畫面：分享 → 加入主畫面</p>
             </div>
           </div>
           <div class="course-list" id="course-list"></div>
