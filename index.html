@@ -6,11 +6,15 @@
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="站立燃脂、腿部深度放鬆、背部放鬆" />
     <meta name="theme-color" content="#000000" />
-    <!-- 加入主畫面：名稱、扁平插畫伸展 Logo；以一般書籤在瀏覽器開啟（不要 standalone，否則讀不到 Chrome 的 YouTube Premium 登入、會出現廣告） -->
+    <!-- 加入主畫面：名稱、扁平插畫伸展 Logo；以獨立 App（standalone）開啟，不用瀏覽器。
+         Premium 登入走課程頁的「登入 Premium」按鈕（accounts.google.com），在 App 內登入。 -->
     <meta name="apple-mobile-web-app-title" content="伸展運動" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3" />
-    <link rel="manifest" href="manifest.webmanifest?v=3" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4" />
+    <link rel="manifest" href="manifest.webmanifest?v=4" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -119,7 +123,16 @@
       .icon-btn svg { width: 20px; height: 20px; flex: none; }
       .icon-btn.off { color: var(--dim); }
       .select-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none; }
-      /* 登入說明小字：不放登入連結，避免 iOS 跳轉 YouTube app / 空網頁 */
+      /* 登入 Premium 小按鈕：連 accounts.google.com（不經 youtube.com，避免跳 YouTube app） */
+      .login-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid var(--faint); border-radius: 999px;
+        padding: 8px 16px; min-height: 40px;
+        font-size: 13px; letter-spacing: .22em; text-indent: .1em;
+        color: var(--paper); text-decoration: none; white-space: nowrap;
+        transition: border-color .2s, background .2s;
+      }
+      .login-btn:active { border-color: var(--paper); background: rgba(247,245,240,.1); }
       .login-note {
         margin: 0; font-size: 12px; font-weight: 300; letter-spacing: .14em;
         line-height: 1.6; color: var(--dim); text-align: right;
@@ -308,7 +321,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=3" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=4" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -317,7 +330,7 @@
             </div>
             <div class="select-actions">
               <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
-              <p class="login-note">在瀏覽器登入 Google 帳號後，回來重新整理</p>
+              <a class="login-btn" href="https://accounts.google.com/">登入 Premium</a>
               <p class="login-note">加入主畫面：分享 → 加入主畫面</p>
             </div>
           </div>
