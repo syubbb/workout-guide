@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=7" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7" />
-    <link rel="manifest" href="manifest.webmanifest?v=7" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=8" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
+    <link rel="manifest" href="manifest.webmanifest?v=8" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -47,20 +47,20 @@
       svg.ic { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
       svg.ic .fill { fill: currentColor; stroke: none; }
 
-      /* ===== 整體橫向：手機直拿，內容旋轉 90 度填滿全螢幕 =====
-         尺寸與位置由 JS 依 visualViewport 實際可視範圍精準設定（fitStage），
-         避免 Safari 工具列伸縮時 dvh 與 fixed 中心對不齊造成偏移/歪斜；
-         這裡的 dvh/dvw 只是 JS 執行前的後備。 */
+      /* ===== 整體橫向：手機直拿，內容旋轉 90 度，contain 塞進可視範圍 =====
+         尺寸與位置由 JS 依實際可視範圍精準設定（fitStage，取最小值
+         不用實體螢幕尺寸硬撐，主畫面 App 與 Muse 內開啟都不裁切）；
+         這裡的 svh/svw（最小可視範圍）只是 JS 執行前的後備。 */
       .stage {
         position: fixed; top: 50%; left: 50%;
         width: 100vh; height: 100vw;
-        width: 100dvh; height: 100dvw;
+        width: 100svh; height: 100svw;
         transform: translate(-50%, -50%) rotate(90deg);
         transform-origin: center center;
         background: #000;
       }
       @media (orientation: landscape) {
-        .stage { width: 100dvw; height: 100dvh; transform: translate(-50%, -50%); }
+        .stage { width: 100svw; height: 100svh; transform: translate(-50%, -50%); }
       }
       /* 狀態列正常顯示：舞台只佔狀態列下方的安全區，不覆蓋狀態列 */
       #screen-select, #screen-player { position: absolute; inset: 0; }
@@ -84,20 +84,20 @@
       }
       .select-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
       .brand { display: flex; align-items: center; gap: 18px; min-width: 0; }
-      .brand-logo { width: clamp(58px, 15vmin, 92px); height: clamp(58px, 15vmin, 92px); flex: none; object-fit: cover; border-radius: 22%; }
+      .brand-logo { width: clamp(44px, 12cqw, 92px); height: clamp(44px, 12cqw, 92px); flex: none; object-fit: cover; border-radius: 22%; }
       .brand-en {
-        font-family: var(--serif-en); font-size: clamp(13px, 3.4vmin, 22px);
+        font-family: var(--serif-en); font-size: clamp(10px, 2.86cqw, 22px);
         letter-spacing: .55em; text-transform: uppercase; color: var(--dim);
       }
       .brand-tc {
         font-family: var(--serif-tc); font-weight: 900;
-        font-size: clamp(28px, 9.5vmin, 56px); letter-spacing: .32em; line-height: 1.15;
+        font-size: clamp(22px, 7.3cqw, 56px); letter-spacing: .32em; line-height: 1.15;
         margin: 6px 0 0;
       }
       .brand-rule { width: 72px; height: 1px; background: var(--paper); margin-top: 14px; }
       .course-list {
         flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
-        gap: 14px; margin-top: 3vmin; min-height: 0;
+        gap: 14px; margin-top: 1.5cqw; min-height: 0;
       }
       .course {
         border: 1px solid var(--faint); text-align: left;
@@ -106,7 +106,7 @@
       }
       .course:active, .course:hover { border-color: var(--paper); background: rgba(247,245,240,.06); }
       .course .no {
-        font-family: var(--serif-en); font-size: clamp(20px, 6.5vmin, 34px);
+        font-family: var(--serif-en); font-size: clamp(16px, 4.43cqw, 34px);
         font-weight: 600; letter-spacing: .18em; color: var(--dim);
       }
       .course .en {
@@ -115,13 +115,13 @@
       }
       .course .t {
         font-family: var(--serif-tc); font-weight: 700;
-        font-size: clamp(18px, 5.6vmin, 30px); letter-spacing: .14em; line-height: 1.35;
+        font-size: clamp(14px, 3.9cqw, 30px); letter-spacing: .14em; line-height: 1.35;
         margin-top: 6px;
       }
       .course .s { font-size: 13px; font-weight: 300; letter-spacing: .22em; color: var(--dim); margin-top: 8px; }
       .course .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--faint);
         display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-      .course .dur { font-family: var(--serif-en); font-size: clamp(17px, 5vmin, 26px); font-weight: 600; letter-spacing: .08em; white-space: nowrap; }
+      .course .dur { font-family: var(--serif-en); font-size: clamp(13px, 3.39cqw, 26px); font-weight: 600; letter-spacing: .08em; white-space: nowrap; }
       .course .moves { font-size: 12px; letter-spacing: .28em; color: var(--dim); white-space: nowrap; }
       .course.all { background: var(--paper); color: var(--ink); border-color: var(--paper); }
       .course.all .no, .course.all .en, .course.all .s, .course.all .moves { color: rgba(10,10,10,.55); }
@@ -153,6 +153,16 @@
       .login-note {
         margin: 0; font-size: 12px; font-weight: 300; letter-spacing: .14em;
         line-height: 1.6; color: var(--dim); text-align: right;
+      }
+      /* Muse 內可視高度較短、舞台較窄時收緊卡片內距與字距，
+         四張卡與標題完整不換行破碎；主畫面 App 寬舞台維持附圖1 版面 */
+      @container (max-width: 680px) {
+        .course-list { gap: 10px; }
+        .course { padding: 14px 10px 12px; }
+        .course .en { font-size: 10px; letter-spacing: .26em; }
+        .course .s { font-size: 11px; letter-spacing: .14em; }
+        .course .moves { font-size: 11px; letter-spacing: .16em; }
+        .brand { gap: 12px; }
       }
 
       /* ===== 播放：影片滿版 + 白細框，文字疊在影片上 ===== */
@@ -325,7 +335,7 @@
         background: rgba(0,0,0,.55); padding: 24px;
       }
       .done .en { font-family: var(--serif-en); font-size: 15px; letter-spacing: .6em; text-transform: uppercase; color: var(--dim); }
-      .done .big { font-family: var(--serif-tc); font-weight: 900; font-size: clamp(40px, 14vmin, 76px); letter-spacing: .3em; text-indent: .3em; margin: 10px 0 0; }
+      .done .big { font-family: var(--serif-tc); font-weight: 900; font-size: clamp(32px, 9.9cqw, 76px); letter-spacing: .3em; text-indent: .3em; margin: 10px 0 0; }
       .done .sub { font-size: 15px; font-weight: 300; letter-spacing: .3em; color: var(--dim); margin: 14px 0 30px; }
       .done .row { display: flex; gap: 14px; }
       .done .ctl { min-height: 56px; padding: 0 28px; font-family: var(--serif-tc); font-weight: 700; font-size: 17px; }
@@ -337,7 +347,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=7" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=8" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -421,11 +431,15 @@
     <script>
       "use strict";
 
-      /* ===== 舞台精準定位：填滿狀態列下方的安全區 =====
-         直式時舞台寬=可視高、高=可視寬，旋轉 90 度正好填滿安全區；
+      /* ===== 舞台精準定位：以可視範圍 contain 完整塞進畫面 =====
+         直式時舞台寬=可視高、高=可視寬，旋轉 90 度正好填滿可視範圍；
          橫式不旋轉直接填滿。狀態列（時間、Wi-Fi、電池）正常顯示，
-         內容不延伸覆蓋它；用 visualViewport 實際可視範圍，
-         避免被 Safari 工具列裁掉。 */
+         內容不延伸覆蓋它。
+         尺寸只取「實際看得到」的範圍：visualViewport / inner / client
+         三者取最小值，絕不用最大值（那會拿到實體螢幕尺寸硬撐，
+         在 Muse 內開啟時舞台比可視範圍大，左邊時間與下方按鈕被裁掉）。
+         Muse 底部 tab bar 覆蓋的高度（--bottom-padding）一併扣除，
+         主畫面 App 沒有這個變數，維持附圖1 的大小與小邊距。 */
       var stageEl = document.querySelector(".stage");
 
       /* 影片 iframe 16:9 以全身完整可見優先：高度放大到舞台的 106%，
@@ -452,18 +466,46 @@
         ifr.style.height = (w * 9 / 16) + "px";
         ifr.style.pointerEvents = "none";
       }
+      function cssVarPx(name) {
+        try {
+          var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+          if (isFinite(v) && v > 0) return v;
+          v = parseFloat(getComputedStyle(document.body).getPropertyValue(name));
+          return isFinite(v) && v > 0 ? v : 0;
+        } catch (e) { return 0; }
+      }
       function fitStage() {
         var vv = window.visualViewport;
-        var vw = Math.max(vv ? vv.width : 0, window.innerWidth || 0,
-          document.documentElement ? document.documentElement.clientWidth : 0);
-        var vh = Math.max(vv ? vv.height : 0, window.innerHeight || 0,
-          document.documentElement ? document.documentElement.clientHeight : 0);
-        if (!vw || !vh) return;
+        var de = document.documentElement;
+        var widths = [], heights = [];
+        if (vv && vv.width > 0) widths.push(vv.width);
+        if (vv && vv.height > 0) heights.push(vv.height);
+        if (window.innerWidth > 0) widths.push(window.innerWidth);
+        if (window.innerHeight > 0) heights.push(window.innerHeight);
+        if (de && de.clientWidth > 0) widths.push(de.clientWidth);
+        if (de && de.clientHeight > 0) heights.push(de.clientHeight);
+        if (!widths.length || !heights.length) return;
+        /* contain：取最小可視尺寸，不用實體螢幕尺寸硬撐 */
+        var vw = Math.min.apply(null, widths);
+        var vh = Math.min.apply(null, heights);
+        var baseW = vv && vv.width > 0 ? vv.width : vw;
+        var baseH = vv && vv.height > 0 ? vv.height : vh;
+        var ox = vv ? Math.max(0, vv.offsetLeft || 0) : 0;
+        var oy = vv ? Math.max(0, vv.offsetTop || 0) : 0;
+        /* 扣除外殼覆蓋列（Muse 底部 tab bar 等），主畫面 App 為 0 */
+        var padTop = cssVarPx("--top-padding");
+        var padBottom = cssVarPx("--bottom-padding");
+        var availH = Math.max(200, baseH - padTop - padBottom);
+        vh = Math.min(vh, availH);
+        vw = Math.min(vw, baseW);
+        /* 再留 0.5% 安全邊，任何環境都不貼邊裁切 */
+        vw *= 0.995;
+        vh *= 0.995;
         var portrait = vh > vw;
         stageEl.style.width = (portrait ? vh : vw) + "px";
         stageEl.style.height = (portrait ? vw : vh) + "px";
-        stageEl.style.left = (vw / 2) + "px";
-        stageEl.style.top = (vh / 2) + "px";
+        stageEl.style.left = (ox + baseW / 2) + "px";
+        stageEl.style.top = (oy + padTop + availH / 2) + "px";
         stageEl.style.transform = "translate(-50%, -50%)" + (portrait ? " rotate(90deg)" : "");
         fitVideo();
       }
