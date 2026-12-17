@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=8" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
-    <link rel="manifest" href="manifest.webmanifest?v=8" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=9" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=9" />
+    <link rel="manifest" href="manifest.webmanifest?v=9" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -247,23 +247,19 @@
         display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
         padding: 0 12px 6px;
       }
+      /* 左下角目前姿勢：只留動作名稱一行小字，淡半透明小膠囊貼齊角落，
+         不再用大板塊＋說明文字遮住影片動作 */
       .move-info {
-        min-width: 0; max-width: 54%;
-        background: rgba(0,0,0,.38); border-radius: 16px; padding: 8px 16px 10px;
+        min-width: 0; max-width: 48%;
+        background: rgba(0,0,0,.22); border-radius: 999px; padding: 4px 12px 5px;
+        margin-left: -4px; margin-bottom: -2px;
       }
-      .move-info .lbl {
-        font-family: var(--serif-en); font-size: 10px; letter-spacing: .44em;
-        text-transform: uppercase; color: var(--dim);
-      }
+      .move-info .lbl, .move-tip { display: none; }
       .move-name {
-        font-family: var(--serif-tc); font-weight: 900; margin: 1px 0 0;
-        font-size: clamp(18px, 5.8cqh, 30px); letter-spacing: .14em; line-height: 1.2;
+        font-family: var(--serif-tc); font-weight: 700; margin: 0;
+        font-size: clamp(13px, 3.8cqh, 19px); letter-spacing: .12em; line-height: 1.35;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      .move-tip {
-        margin: 3px 0 0; font-size: clamp(11px, 3.3cqh, 15px); font-weight: 300;
-        letter-spacing: .14em; line-height: 1.45; color: rgba(247,245,240,.92);
-        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
       .count-block {
         background: rgba(0,0,0,.42); color: var(--paper); flex: none;
@@ -347,7 +343,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=8" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=9" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -849,10 +845,9 @@
         $("player-course-name").textContent = part.def.title;
         $("player-course-en").textContent = part.def.en;
         elMoveLbl.textContent = isRest ? "Rest · 休息" : "Now · 現在";
-        elName.textContent = isRest ? "休息" : seg.move.name;
-        elTip.textContent = isRest
-          ? "下一個：" + seg.move.name + "。" + seg.move.tip
-          : seg.move.tip;
+        /* 左下角只顯示一行：動作名稱；休息時一行帶出下一個動作，不再顯示說明 */
+        elName.textContent = isRest ? "休息 · 下一個：" + seg.move.name : seg.move.name;
+        elTip.textContent = "";
         elCountLbl.textContent =
           state === "ready" ? "Ready" :
           state === "paused" ? "Paused" :
