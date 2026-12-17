@@ -55,28 +55,6 @@
         container-type: size;
       }
 
-      /* ===== 全螢幕放大：拿掉白框與邊距，影片填滿可視範圍；
-         播放中控制列與上條自動隱藏，點畫面叫回 ===== */
-      body.zoomed .frame { border: none; }
-      .hud { transition: padding-bottom .25s ease; }
-      .hud-top, .controls { transition: opacity .25s ease, transform .25s ease; }
-      body.zoomed.ui-hidden .hud { padding-bottom: 0; }
-      body.zoomed.ui-hidden .hud-top { opacity: 0; }
-      body.zoomed.ui-hidden .controls { opacity: 0; transform: translateY(100%); }
-      body.zoomed.ui-hidden .controls > * { pointer-events: none; }
-      .fs-hint {
-        position: absolute; left: 50%; top: 16px; transform: translateX(-50%);
-        z-index: 9; pointer-events: none; white-space: nowrap;
-        background: var(--paper); color: var(--ink);
-        padding: 8px 18px; border-radius: 999px;
-        font-size: 13px; font-weight: 500; letter-spacing: .22em; text-indent: .1em;
-        opacity: 0; transition: opacity .25s ease;
-      }
-      .fs-hint.show { opacity: 1; }
-      @media (prefers-reduced-motion: reduce) {
-        .hud, .hud-top, .controls, .fs-hint { transition: none; }
-      }
-
       /* ===== 課程選擇 ===== */
       #screen-select .frame { display: flex; flex-direction: column; padding: 3.2vmin 5%; }
       .select-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -327,7 +305,6 @@
               <div class="brand-rule"></div>
             </div>
             <div class="select-actions">
-              <button class="icon-btn fs-toggle" type="button" aria-label="全螢幕"></button>
               <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
               <p class="login-note">在瀏覽器登入 Google 帳號後，回來重新整理</p>
             </div>
@@ -377,7 +354,6 @@
               <button class="ctl" id="btn-skip" type="button"></button>
               <button class="ctl icon-only" id="btn-restart" type="button" aria-label="重新開始"></button>
               <button class="ctl icon-only voice-toggle" type="button" aria-label="語音開關"></button>
-              <button class="ctl icon-only fs-toggle" type="button" aria-label="全螢幕"></button>
             </div>
             <button class="tap-play hidden" id="tap-play" type="button">
               <svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M8 5.5v13l11-6.5z"/></svg>
@@ -398,7 +374,6 @@
           </div>
         </div>
       </section>
-      <div class="fs-hint" id="fs-hint" aria-live="polite"></div>
     </div>
 
     <script src="https://www.youtube.com/iframe_api"></script>
@@ -457,12 +432,11 @@
         var ins = portrait
           ? { top: sar, right: sab, bottom: sal, left: sat }
           : { top: sat, right: sar, bottom: sab, left: sal };
-        var m = document.body.classList.contains("zoomed") ? 0 : 12;
         document.querySelectorAll(".frame").forEach(function (f) {
-          f.style.top = Math.max(m, ins.top) + "px";
-          f.style.right = Math.max(m, ins.right) + "px";
-          f.style.bottom = Math.max(m, ins.bottom) + "px";
-          f.style.left = Math.max(m, ins.left) + "px";
+          f.style.top = Math.max(12, ins.top) + "px";
+          f.style.right = Math.max(12, ins.right) + "px";
+          f.style.bottom = Math.max(12, ins.bottom) + "px";
+          f.style.left = Math.max(12, ins.left) + "px";
         });
         fitVideo();
       }
@@ -488,9 +462,7 @@
         restart: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/></svg>',
         back: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
         voiceOn: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path d="M18.4 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>',
-        voiceOff: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>',
-        expand: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
-        compress: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'
+        voiceOff: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>'
       };
       function setBtn(el, icon, label) {
         el.innerHTML = IC[icon] + (label ? "<span>" + label + "</span>" : "");
@@ -663,100 +635,6 @@
           updateVoiceButtons();
         });
       });
-
-      /* ===== 全螢幕放大 =====
-         支援的瀏覽器（電腦/Android/iPad）走真正的全螢幕並鎖橫向，
-         影片連同動作文字、倒數一起放大，不進 YouTube 全螢幕、不跳轉；
-         iPhone 瀏覽器不開放網頁全螢幕，改用放大模式：拿掉白框與邊距、
-         控制列自動隱藏，影片填滿整個可視範圍。點畫面可叫回控制列。 */
-      var uiTimer = null, hintTimer = null, fsWasActive = false;
-      function isZoomed() { return document.body.classList.contains("zoomed"); }
-      function updateFsButtons() {
-        document.querySelectorAll(".fs-toggle").forEach(function (b) {
-          var inSelect = !!b.closest("#screen-select");
-          setBtn(b, isZoomed() ? "compress" : "expand",
-            inSelect ? (isZoomed() ? "縮小" : "全螢幕") : "");
-          b.setAttribute("aria-label", isZoomed() ? "退出全螢幕" : "全螢幕");
-        });
-      }
-      function showHint(text) {
-        var h = $("fs-hint");
-        h.textContent = text;
-        h.classList.add("show");
-        clearTimeout(hintTimer);
-        hintTimer = setTimeout(function () { h.classList.remove("show"); }, 2200);
-      }
-      function scheduleUiHide() {
-        clearTimeout(uiTimer);
-        if (!isZoomed() || state !== "running") return;
-        uiTimer = setTimeout(function () {
-          if (isZoomed() && state === "running") document.body.classList.add("ui-hidden");
-        }, 3500);
-      }
-      function showUi() {
-        document.body.classList.remove("ui-hidden");
-        scheduleUiHide();
-      }
-      function setZoomed(on) {
-        document.body.classList.toggle("zoomed", on);
-        if (!on) { document.body.classList.remove("ui-hidden"); clearTimeout(uiTimer); }
-        updateFsButtons();
-        fitStage();
-        requestAnimationFrame(fitStage);
-        setTimeout(fitStage, 120);
-        if (on) showUi();
-      }
-      function toggleFullscreen() {
-        if (isZoomed()) {
-          setZoomed(false);
-          try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
-          try {
-            if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
-            else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
-          } catch (e) {}
-          return;
-        }
-        setZoomed(true);
-        showHint(state === "select" ? "已放大" : "已放大 · 點畫面顯示控制");
-        var el = document.documentElement;
-        var req = el.requestFullscreen || el.webkitRequestFullscreen;
-        if (req) {
-          try {
-            var pr = req.call(el, { navigationUI: "hide" });
-            if (pr && pr.catch) pr.catch(function () {
-              try {
-                var p2 = req.call(el);
-                if (p2 && p2.catch) p2.catch(function () {});
-              } catch (e) {}
-            });
-          } catch (e) {
-            try { req.call(el); } catch (e2) {}
-          }
-          /* 進全螢幕後鎖橫向（Android/電腦）；不支援就維持旋轉舞台 */
-          setTimeout(function () {
-            try {
-              if (document.fullscreenElement && screen.orientation && screen.orientation.lock) {
-                var lp = screen.orientation.lock("landscape");
-                if (lp && lp.catch) lp.catch(function () {});
-              }
-            } catch (e) {}
-          }, 300);
-        }
-      }
-      document.querySelectorAll(".fs-toggle").forEach(function (b) {
-        b.addEventListener("click", toggleFullscreen);
-      });
-      document.querySelector(".controls").addEventListener("click", showUi);
-      function onFsChange() {
-        var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
-        if (active) { fsWasActive = true; if (!isZoomed()) setZoomed(true); }
-        else if (fsWasActive) { fsWasActive = false; if (isZoomed()) setZoomed(false); }
-        fitStage();
-        setTimeout(fitStage, 120);
-      }
-      document.addEventListener("fullscreenchange", onFsChange);
-      document.addEventListener("webkitfullscreenchange", onFsChange);
-      updateFsButtons();
 
       /* ===== YouTube 官方嵌入播放器 =====
          一個播放器全程重用；每堂課 loadVideoById 連續播到底，
@@ -1016,7 +894,6 @@
         playNow(); /* 開始鍵手勢內直接開原影片聲音播放 */
         startTick();
         requestWake();
-        showUi(); /* 全螢幕時控制列稍後自動隱藏 */
       }
       function pauseRun() {
         state = "paused";
@@ -1027,7 +904,6 @@
         setLoading(false);
         releaseWake();
         renderStep();
-        showUi(); /* 暫停時控制列保持顯示 */
       }
       function resumeRun() {
         state = "running";
@@ -1036,7 +912,6 @@
         hideTap();
         startTick();
         requestWake();
-        showUi();
       }
       function finish() {
         state = "done";
@@ -1048,7 +923,6 @@
         releaseWake();
         $("play-area").classList.add("hidden");
         $("done-area").classList.remove("hidden");
-        showUi();
         $("done-sub").textContent = session.course.title + "　·　" + session.totalMoves + " 個動作";
         speak("完成，辛苦了");
       }
@@ -1062,7 +936,6 @@
         $("done-area").classList.add("hidden");
         elSelect.classList.add("hidden");
         elPlayer.classList.remove("hidden");
-        showUi();
         fitStage(); /* 播放畫面顯示後重算，影片 16:9 置中滿版不歪 */
         requestAnimationFrame(fitStage);
         setTimeout(fitStage, 120);
@@ -1078,7 +951,6 @@
         setLoading(false);
         elPlayer.classList.add("hidden");
         elSelect.classList.remove("hidden");
-        showUi();
       }
       function seekTo(idx, t) {
         var autoplay = state === "running";
@@ -1131,7 +1003,6 @@
         seekTo(0, session.parts[0].def.start);
         startTick();
         requestWake();
-        showUi();
       }
 
       setBtn($("btn-back"), "back", "課程");
@@ -1190,10 +1061,6 @@
         e.stopPropagation();
         if (state === "paused") resumeRun();
         else if (state === "ready") startRun();
-        else if (state === "running" && isZoomed()) {
-          if (document.body.classList.contains("ui-hidden")) showUi();
-          else { clearTimeout(uiTimer); document.body.classList.add("ui-hidden"); }
-        }
       });
       $("shield").addEventListener("contextmenu", function (e) { e.preventDefault(); });
       $("shield").addEventListener("dragstart", function (e) { e.preventDefault(); });
