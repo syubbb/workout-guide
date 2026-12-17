@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>運動語音引導</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #0a0a0a;
+        --paper: #f7f5f0;
+        --dim: rgba(247,245,240,.62);
+        --faint: rgba(247,245,240,.34);
+        --serif-en: "Cormorant Garamond", "Times New Roman", serif;
+        --serif-tc: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+        --sans-tc: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0; background: #000; color: var(--paper);
+        font-family: var(--sans-tc);
+        overflow: hidden; touch-action: manipulation;
+        position: fixed; inset: 0;
+      }
+      button { font: inherit; cursor: pointer; color: inherit; background: none; border: none; padding: 0; }
+      .hidden { display: none !important; }
+      svg.ic { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      svg.ic .fill { fill: currentColor; stroke: none; }
+
+      /* ===== 整體橫向：手機直拿，內容旋轉 90 度填滿全螢幕 ===== */
+      .stage {
+        position: fixed; top: 50%; left: 50%;
+        width: 100vh; height: 100vw;
+        width: 100dvh; height: 100dvw;
+        transform: translate(-50%, -50%) rotate(90deg);
+        background: #000;
+      }
+      @media (orientation: landscape) {
+        .stage { width: 100dvw; height: 100dvh; transform: translate(-50%, -50%); }
+      }
+      .frame {
+        position: absolute; inset: 12px;
+        border: 3px solid var(--paper);
+        overflow: hidden; background: #000;
+      }
+
+      /* ===== 課程選擇 ===== */
+      #screen-select .frame { display: flex; flex-direction: column; padding: 3.2vmin 5%; }
+      .select-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .brand-en {
+        font-family: var(--serif-en); font-size: clamp(13px, 3.4vmin, 22px);
+        letter-spacing: .55em; text-transform: uppercase; color: var(--dim);
+      }
+      .brand-tc {
+        font-family: var(--serif-tc); font-weight: 900;
+        font-size: clamp(28px, 9.5vmin, 56px); letter-spacing: .32em; line-height: 1.15;
+        margin: 6px 0 0;
+      }
+      .brand-rule { width: 72px; height: 1px; background: var(--paper); margin-top: 14px; }
+      .course-list {
+        flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
+        gap: 14px; margin-top: 3vmin; min-height: 0;
+      }
+      .course {
+        border: 1px solid var(--faint); text-align: left;
+        padding: 18px 16px 16px; display: flex; flex-direction: column;
+        transition: border-color .2s, background .2s; min-width: 0;
+      }
+      .course:active, .course:hover { border-color: var(--paper); background: rgba(247,245,240,.06); }
+      .course .no {
+        font-family: var(--serif-en); font-size: clamp(20px, 6.5vmin, 34px);
+        font-weight: 600; letter-spacing: .18em; color: var(--dim);
+      }
+      .course .en {
+        font-family: var(--serif-en); font-size: 12px; letter-spacing: .42em;
+        text-transform: uppercase; color: var(--dim); margin-top: 10px;
+      }
+      .course .t {
+        font-family: var(--serif-tc); font-weight: 700;
+        font-size: clamp(18px, 5.6vmin, 30px); letter-spacing: .14em; line-height: 1.35;
+        margin-top: 6px;
+      }
+      .course .s { font-size: 13px; font-weight: 300; letter-spacing: .22em; color: var(--dim); margin-top: 8px; }
+      .course .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--faint);
+        display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .course .dur { font-family: var(--serif-en); font-size: clamp(17px, 5vmin, 26px); font-weight: 600; letter-spacing: .08em; white-space: nowrap; }
+      .course .moves { font-size: 12px; letter-spacing: .28em; color: var(--dim); white-space: nowrap; }
+      .course.all { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+      .course.all .no, .course.all .en, .course.all .s, .course.all .moves { color: rgba(10,10,10,.55); }
+      .course.all .foot { border-top-color: rgba(10,10,10,.25); }
+
+      .icon-btn {
+        display: inline-flex; align-items: center; gap: 10px;
+        border: 1px solid var(--faint); border-radius: 999px;
+        padding: 10px 18px; min-height: 48px;
+        font-size: 14px; letter-spacing: .34em; text-indent: .1em;
+        transition: border-color .2s, background .2s;
+      }
+      .icon-btn:active { border-color: var(--paper); background: rgba(247,245,240,.1); }
+      .icon-btn svg { width: 20px; height: 20px; flex: none; }
+      .icon-btn.off { color: var(--dim); }
+
+      /* ===== 播放：影片滿版 + 白細框，文字疊在影片上 ===== */
+      .video-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; }
+      .video-wrap iframe {
+        position: absolute; top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        aspect-ratio: 16 / 9; min-width: 100%; min-height: 100%;
+        border: 0; display: block; background: #000;
+      }
+      .shield { position: absolute; inset: 0; z-index: 2; }
+      .tap-play {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        z-index: 6; display: inline-flex; align-items: center; gap: 12px;
+        background: var(--paper); color: var(--ink); border-radius: 999px;
+        padding: 16px 30px; min-height: 60px;
+        font-family: var(--serif-tc); font-weight: 700; font-size: 19px;
+        letter-spacing: .3em; text-indent: .1em; white-space: nowrap;
+        box-shadow: 0 10px 40px rgba(0,0,0,.55);
+      }
+      .tap-play svg { width: 22px; height: 22px; flex: none; }
+      .shade {
+        position: absolute; inset: 0; pointer-events: none; z-index: 3;
+        background:
+          linear-gradient(to bottom, rgba(0,0,0,.52), rgba(0,0,0,0) 26%),
+          linear-gradient(to top, rgba(0,0,0,.66), rgba(0,0,0,0) 34%);
+      }
+      .hud { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 22px 92px; pointer-events: none; }
+
+      .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+      .course-tag .en {
+        font-family: var(--serif-en); font-size: 13px; letter-spacing: .5em;
+        text-transform: uppercase; color: var(--dim);
+      }
+      .course-tag .tc {
+        font-family: var(--serif-tc); font-weight: 700; font-size: clamp(17px, 5vmin, 26px);
+        letter-spacing: .3em; margin-top: 4px;
+      }
+      .course-tag .prog {
+        font-family: var(--serif-en); font-size: 16px; letter-spacing: .3em;
+        color: var(--dim); margin-top: 6px; font-variant-numeric: tabular-nums;
+      }
+      .next-strip {
+        background: var(--paper); color: var(--ink);
+        padding: 10px 20px 12px; max-width: 46%; text-align: left;
+      }
+      .next-strip .lbl {
+        font-family: var(--serif-en); font-style: italic; font-size: 14px;
+        letter-spacing: .34em; text-transform: lowercase; color: rgba(10,10,10,.6);
+      }
+      .next-strip .name {
+        font-family: var(--serif-tc); font-weight: 700;
+        font-size: clamp(15px, 5vmin, 25px); letter-spacing: .22em; line-height: 1.3;
+        margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+
+      .hud-bottom { display: flex; align-items: flex-end; gap: 20px; }
+      .move-info { flex: 1; min-width: 0; padding-bottom: 4px; }
+      .move-info .lbl {
+        font-family: var(--serif-en); font-size: 13px; letter-spacing: .55em;
+        text-transform: uppercase; color: var(--dim);
+      }
+      .move-name {
+        font-family: var(--serif-tc); font-weight: 900; margin: 4px 0 0;
+        font-size: clamp(24px, 8.5vmin, 46px); letter-spacing: .16em; line-height: 1.2;
+        text-shadow: 0 2px 18px rgba(0,0,0,.55);
+      }
+      .move-tip {
+        margin: 8px 0 0; font-size: clamp(12px, 3.8vmin, 17px); font-weight: 300;
+        letter-spacing: .18em; line-height: 1.55; color: rgba(247,245,240,.88);
+        text-shadow: 0 1px 10px rgba(0,0,0,.7);
+      }
+      .count-block {
+        background: var(--paper); color: var(--ink); flex: none;
+        padding: 10px 22px 12px; display: flex; align-items: flex-end; gap: 14px;
+      }
+      .count-block .lbl {
+        writing-mode: vertical-rl;
+        font-family: var(--serif-en); font-size: 14px; font-weight: 600;
+        letter-spacing: .5em; text-transform: uppercase; color: rgba(10,10,10,.55);
+        padding-bottom: 8px;
+      }
+      .count {
+        font-family: var(--serif-en); font-weight: 600; line-height: .9;
+        font-size: clamp(56px, 21vmin, 112px); letter-spacing: .02em;
+        font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right;
+      }
+      .count.paused { opacity: .4; }
+
+      .controls {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+        display: flex; align-items: center; justify-content: center; gap: 12px;
+        padding: 0 22px 16px; pointer-events: none;
+      }
+      .controls > * { pointer-events: auto; }
+      .ctl {
+        display: inline-flex; align-items: center; gap: 9px;
+        border: 1px solid rgba(247,245,240,.45); border-radius: 999px;
+        background: rgba(0,0,0,.55);
+        padding: 0 18px; min-height: 52px;
+        font-size: 14px; letter-spacing: .3em; text-indent: .08em; white-space: nowrap;
+        transition: border-color .2s, background .2s;
+      }
+      .ctl:active { border-color: var(--paper); background: rgba(0,0,0,.65); }
+      .ctl svg { width: 19px; height: 19px; flex: none; }
+      .ctl.icon-only { padding: 0 15px; }
+      .ctl.off { color: var(--dim); }
+      .ctl.main {
+        background: var(--paper); color: var(--ink); border-color: var(--paper);
+        min-height: 60px; padding: 0 30px;
+        font-family: var(--serif-tc); font-weight: 700; font-size: 18px; letter-spacing: .42em; text-indent: .2em;
+      }
+      .ctl.main svg { width: 20px; height: 20px; }
+      .ctl.main:active { background: #fff; }
+      .loading {
+        position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%);
+        background: var(--paper); color: var(--ink); pointer-events: none; z-index: 5;
+        padding: 8px 20px 9px; white-space: nowrap;
+        font-family: var(--serif-en); font-size: 14px; font-weight: 600; letter-spacing: .42em; text-indent: .2em;
+      }
+      .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(247,245,240,.18); z-index: 5; }
+      .bar > div { height: 100%; width: 0%; background: var(--paper); transition: width .15s linear; }
+
+      .done {
+        position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center;
+        background: rgba(0,0,0,.55); padding: 24px;
+      }
+      .done .en { font-family: var(--serif-en); font-size: 15px; letter-spacing: .6em; text-transform: uppercase; color: var(--dim); }
+      .done .big { font-family: var(--serif-tc); font-weight: 900; font-size: clamp(40px, 14vmin, 76px); letter-spacing: .3em; text-indent: .3em; margin: 10px 0 0; }
+      .done .sub { font-size: 15px; font-weight: 300; letter-spacing: .3em; color: var(--dim); margin: 14px 0 30px; }
+      .done .row { display: flex; gap: 14px; }
+      .done .ctl { min-height: 56px; padding: 0 28px; font-family: var(--serif-tc); font-weight: 700; font-size: 17px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section id="screen-select">
+        <div class="frame">
+          <div class="select-top">
+            <div>
+              <div class="brand-en">Voice Guided Workout</div>
+              <h1 class="brand-tc">運動語音引導</h1>
+              <div class="brand-rule"></div>
+            </div>
+            <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
+          </div>
+          <div class="course-list" id="course-list"></div>
+        </div>
+      </section>
+
+      <section id="screen-player" class="hidden">
+        <div class="frame">
+          <div class="video-wrap" id="video-wrap">
+            <div id="yt-holder"></div>
+            <div class="shield" id="shield"></div>
+            <div class="shade"></div>
+          </div>
+
+          <div id="play-area">
+            <div class="hud">
+              <div class="hud-top">
+                <div class="course-tag">
+                  <div class="en" id="player-course-en"></div>
+                  <div class="tc" id="player-course-name"></div>
+                  <div class="prog" id="progress-text"></div>
+                </div>
+                <div class="next-strip" id="next-strip">
+                  <div class="lbl" id="next-lbl">next exercise</div>
+                  <div class="name" id="next-text"></div>
+                </div>
+              </div>
+              <div class="hud-bottom">
+                <div class="move-info">
+                  <div class="lbl" id="move-lbl">Now</div>
+                  <h2 class="move-name" id="move-name"></h2>
+                  <p class="move-tip" id="move-tip"></p>
+                </div>
+                <div class="count-block">
+                  <div class="lbl" id="count-lbl">Ready</div>
+                  <div class="count" id="count">30</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button class="ctl" id="btn-back" type="button"></button>
+              <button class="ctl" id="btn-prev" type="button"></button>
+              <button class="ctl main" id="btn-main" type="button"></button>
+              <button class="ctl" id="btn-skip" type="button"></button>
+              <button class="ctl icon-only" id="btn-restart" type="button" aria-label="重新開始"></button>
+              <button class="ctl icon-only voice-toggle" type="button" aria-label="語音開關"></button>
+            </div>
+            <button class="tap-play hidden" id="tap-play" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M8 5.5v13l11-6.5z"/></svg>
+              <span id="tap-play-label">點畫面播放</span>
+            </button>
+            <div id="loading" class="loading hidden">LOADING · 載入中</div>
+            <div class="bar"><div id="bar-fill"></div></div>
+          </div>
+
+          <div id="done-area" class="done hidden">
+            <div class="en">Complete</div>
+            <p class="big">完成</p>
+            <p class="sub" id="done-sub"></p>
+            <div class="row">
+              <button class="ctl main" id="btn-again" type="button"></button>
+              <button class="ctl" id="btn-done-back" type="button"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+      "use strict";
+
+      var IC = {
+        play: '<svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M8 5.5v13l11-6.5z"/></svg>',
+        pause: '<svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>',
+        prev: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 5v14"/><path class="fill" d="M19 6v12L9.5 12z"/></svg>',
+        next: '<svg class="ic" viewBox="0 0 24 24"><path d="M18 5v14"/><path class="fill" d="M5 6v12l9.5-6z"/></svg>',
+        restart: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/></svg>',
+        back: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+        voiceOn: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path d="M18.4 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>',
+        voiceOff: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>'
+      };
+      function setBtn(el, icon, label) {
+        el.innerHTML = IC[icon] + (label ? "<span>" + label + "</span>" : "");
+      }
+
+      function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+      var C1 = [
+        ["左右踏步＋手臂上舉", "左右踏步，雙手輪流往上舉"],
+        ["擴胸後踢臀", "雙手往後擴胸，腳跟輪流踢向臀部"],
+        ["火箭推", "微蹲後站起，雙手用力往上推"],
+        ["站姿側捲腹（左）", "左膝抬起，左手肘往下碰膝"],
+        ["站姿側捲腹（右）", "右膝抬起，右手肘往下碰膝"],
+        ["對側捲腹＋胯下擊掌（左）", "抬左腿，雙手在腿下擊掌，身體微轉"],
+        ["對側捲腹＋胯下擊掌（右）", "抬右腿，雙手在腿下擊掌"],
+        ["後弓步蹲＋高抬腿摸膝", "後跨弓步蹲，起身同側膝抬高雙手摸膝，左右交替"],
+        ["開合側踏步＋前踢", "左右開合踏步，雙手上舉，輪流前踢"],
+        ["斜上拳＋提膝下壓（左）", "左手斜上出拳，左膝抬起雙手下壓"],
+        ["斜上拳＋提膝下壓（右）", "右手斜上出拳，右膝抬起雙手下壓"],
+        ["相撲深蹲畫圈", "雙腳寬站深蹲，雙手畫大圈"],
+        ["直拳＋勾拳", "站姿左右直拳、勾拳交替，配合踏步"],
+        ["左右伐木＋下砸", "雙手交握由側上方往對側下方砍，左右交替"],
+        ["深蹲＋高抬腿摸膝", "深蹲後站起，輪流抬膝雙手摸膝"]
+      ].map(function (m) { return { name: m[0], tip: m[1] }; });
+
+      var C2 = [
+        ["立姿前彎式", "雙腳寬站，身體前彎手碰地，頭放鬆"],
+        ["下犬式踏步", "雙手撐地臀部往上，左右腳跟輪流踩地"],
+        ["弓箭步拉伸（左）", "左腳前弓箭步，右膝跪地，身體直立往前推"],
+        ["半神猴式（左）", "左腿伸直腳跟著地，身體往前彎向左腿"],
+        ["蜥蜴式（左）", "左腳跨到左手外側，雙手肘撐地，臀部下沉"],
+        ["大腿前側拉伸（右）", "右膝跪地，右手抓右腳背往臀部拉"],
+        ["弓箭步拉伸（右）", "右腳前弓箭步，左膝跪地往前推"],
+        ["半神猴式（右）", "右腿伸直，身體往前彎向右腿"],
+        ["蜥蜴式（右）", "右腳跨到右手外側，雙手肘撐地"],
+        ["大腿前側拉伸（左）", "左膝跪地，左手抓左腳背往臀部拉"],
+        ["坐姿蝴蝶式前彎", "坐姿腳掌相對，身體往前彎"],
+        ["坐姿單腿伸展（左）", "左腿伸直右腿彎，身體往左腳方向彎"],
+        ["坐姿單腿伸展（右）", "右腿伸直左腿彎，身體往右腳方向彎"],
+        ["坐姿4字形拉筋（右）", "右腳踝放左膝上，身體微微前傾"],
+        ["牛面式（右）", "雙腿交疊坐姿，身體往前彎"],
+        ["坐姿4字形拉筋（左）", "左腳踝放右膝上，身體微微前傾"],
+        ["牛面式（左）", "雙腿交疊坐姿（換邊），身體往前彎"],
+        ["仰臥單腿抱膝伸展（右）", "躺姿抱右膝往胸口拉，左腿伸直"],
+        ["仰臥單腿抱膝伸展（左）", "躺姿抱左膝往胸口拉，右腿伸直"],
+        ["坐姿寬腿前彎", "坐姿雙腿打開，身體往前彎手往前伸"],
+        ["足部＆脛部伸展", "跪坐，腳背貼地，身體微微後靠"],
+        ["半仰臥英雄式", "跪坐往後躺，雙手撐地，胸口打開"]
+      ].map(function (m) { return { name: m[0], tip: m[1] }; });
+
+      var C3 = [
+        { name: "頸部伸展（右側）", tip: "跪坐，右手輕扶頭往右倒，左肩放鬆下沉" },
+        { name: "頸部伸展（左側）", tip: "左手輕扶頭往左倒，右肩下沉" },
+        { name: "頸部伸展（後側）", tip: "雙手扶後腦，頭輕輕往前低" },
+        { name: "開胸伸展", tip: "雙手往後撐地，胸口打開，頭微微後仰" },
+        { name: "小狗式", tip: "跪姿臀部往後上方，雙手往前伸，額頭靠近地面" },
+        { name: "人面獅身式", tip: "趴姿手肘撐地，胸口抬起，肩膀放鬆" }
+      ];
+
+      /* 網頁版：影片用 YouTube 官方嵌入連續播放，不裁剪、不切段。
+         每堂課一支原影片連續播，含預先 10 秒預覽下一個動作的段落，
+         噹一聲提示音連貫；文字與倒數依影片時間同步。
+         start/end/starts 都是原影片秒數；前兩支全部，第三支 8:12-10:40 區間。 */
+      var COURSE_DEFS = [
+        { id: "c1", title: "站立燃脂", en: "Standing Burn", sub: "初階無跑跳", moves: C1,
+          videoId: "1TRD4cvh0F0",
+          start: 7.43, end: 602.43, starts: C1.map(function (_, i) { return 12.43 + i * 40; }), durs: C1.map(function () { return 30; }) },
+        { id: "c2", title: "腿部深度放鬆", en: "Leg Release", sub: "伸展到微緊不痛", moves: C2,
+          videoId: "DliSA9uyNtQ",
+          start: 5.23, end: 885.23, starts: C2.map(function (_, i) { return 15.23 + i * 40; }), durs: C2.map(function () { return 30; }) },
+        { id: "c3", title: "背部放鬆", en: "Back Release", sub: "頸部＋背部", moves: C3,
+          videoId: "ni-3HCfAUnk",
+          start: 490.08, end: 640.08, starts: [500.08, 515.08, 530.08, 545.08, 570.08, 610.08], durs: [15, 15, 15, 15, 30, 30] }
+      ];
+      var COURSES = COURSE_DEFS.concat([
+        { id: "all", title: "全部連續做", en: "Full Session", sub: "燃脂 → 腿部 → 背部", all: true, parts: COURSE_DEFS }
+      ]);
+
+      function fmtDur(sec) {
+        var m = Math.floor(sec / 60), s = Math.round(sec % 60);
+        if (s === 60) { m++; s = 0; }
+        return m + ":" + pad2(s);
+      }
+      function courseDur(c) {
+        if (c.all) return c.parts.reduce(function (a, p) { return a + (p.end - p.start); }, 0);
+        return c.end - c.start;
+      }
+      function courseMoveCount(c) {
+        if (c.all) return c.parts.reduce(function (a, p) { return a + p.moves.length; }, 0);
+        return c.moves.length;
+      }
+
+      /* 一次課程 = 一或多個 part（全部連續做 = 三堂依序）；每個 part 內含 segments：
+         rest（預覽下一個動作）與 move，時間以原影片秒數計。 */
+      function buildSession(course) {
+        var defs = course.all ? course.parts : [course];
+        var moveOffset = 0;
+        var parts = defs.map(function (def) {
+          var segments = [];
+          var prevEnd = def.start;
+          def.moves.forEach(function (mv, i) {
+            var ms = def.starts[i], me = ms + def.durs[i];
+            if (ms > prevEnd + 0.01) {
+              segments.push({ type: "rest", move: mv, moveIndex: moveOffset + i, start: prevEnd, end: ms });
+            }
+            segments.push({ type: "move", move: mv, moveIndex: moveOffset + i, start: ms, end: me });
+            prevEnd = me;
+          });
+          moveOffset += def.moves.length;
+          return { def: def, segments: segments, dur: def.end - def.start };
+        });
+        return { course: course, parts: parts,
+          totalDur: parts.reduce(function (a, p) { return a + p.dur; }, 0),
+          totalMoves: moveOffset };
+      }
+
+      var session = null;
+      var partIdx = 0;
+      var segIdx = 0;
+      var state = "select"; /* select | ready | running | paused | done */
+      var tickTimer = null;
+      var voiceOn = false; /* 原影片聲音為預設，語音引導可開關、預設關 */
+      var wakeLock = null;
+      var lastWarnKey = "";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var elSelect = $("screen-select"), elPlayer = $("screen-player");
+      var elName = $("move-name"), elTip = $("move-tip"), elCount = $("count");
+      var elCountLbl = $("count-lbl"), elMoveLbl = $("move-lbl");
+      var elProgress = $("progress-text"), elNext = $("next-text"), elNextLbl = $("next-lbl"), elBar = $("bar-fill");
+      var elMain = $("btn-main");
+      var advancing = false;
+
+      var zhVoice = null;
+      function pickVoice() {
+        if (!("speechSynthesis" in window)) return;
+        var vs = speechSynthesis.getVoices();
+        zhVoice =
+          vs.filter(function (v) { return /^zh[-_]TW/i.test(v.lang); })[0] ||
+          vs.filter(function (v) { return /^zh[-_]HK/i.test(v.lang); })[0] ||
+          vs.filter(function (v) { return /^zh/i.test(v.lang); })[0] || null;
+      }
+      if ("speechSynthesis" in window) {
+        pickVoice();
+        speechSynthesis.onvoiceschanged = pickVoice;
+      }
+      function speak(text) {
+        if (!voiceOn || !("speechSynthesis" in window)) return;
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "zh-TW";
+        if (zhVoice) u.voice = zhVoice;
+        u.rate = 1.05;
+        speechSynthesis.speak(u);
+      }
+      function stopSpeak() {
+        if ("speechSynthesis" in window) speechSynthesis.cancel();
+      }
+      function updateVoiceButtons() {
+        document.querySelectorAll(".voice-toggle").forEach(function (b) {
+          var inSelect = !!b.closest("#screen-select");
+          setBtn(b, voiceOn ? "voiceOn" : "voiceOff", inSelect ? "語音引導" : "");
+          b.classList.toggle("off", !voiceOn);
+        });
+      }
+      document.querySelectorAll(".voice-toggle").forEach(function (b) {
+        b.addEventListener("click", function () {
+          voiceOn = !voiceOn;
+          if (!voiceOn) stopSpeak();
+          updateVoiceButtons();
+        });
+      });
+
+      /* ===== YouTube 官方嵌入播放器 =====
+         一個播放器全程重用；每堂課 loadVideoById 連續播到底，
+         全部連續做時依序換下一支並自動播放（含原影片聲音），不用點去 YouTube。 */
+      var player = null;
+      var playerReady = false;
+      var loadedVideoId = "";
+      var pendingPart = null; /* API 還沒好時先記下要載入的 part */
+
+      function setLoading(on, label) {
+        var el = $("loading");
+        el.classList.toggle("hidden", !on);
+        if (on) el.textContent = label || "LOADING · 載入中";
+      }
+      function showTap(label) {
+        $("tap-play-label").textContent = label;
+        $("tap-play").classList.remove("hidden");
+      }
+      function hideTap() { $("tap-play").classList.add("hidden"); }
+
+      function currentPart() { return session ? session.parts[partIdx] : null; }
+      function currentSeg() {
+        var p = currentPart();
+        return p ? p.segments[segIdx] : null;
+      }
+      function segAt(part, t) {
+        var segs = part.segments;
+        for (var i = 0; i < segs.length; i++) {
+          if (t < segs[i].end - 0.02) return i;
+        }
+        return segs.length - 1;
+      }
+      function playerTime() {
+        try { return player && playerReady ? (player.getCurrentTime() || 0) : 0; }
+        catch (e) { return 0; }
+      }
+      function playNow() {
+        if (!player || !playerReady) return;
+        try { player.unMute(); player.setVolume(100); player.playVideo(); } catch (e) {}
+      }
+      function pauseNow() {
+        if (!player || !playerReady) return;
+        try { player.pauseVideo(); } catch (e) {}
+      }
+
+      /* 載入某堂課到指定秒數；autoplay=true 直接連續播放（含原聲） */
+      function loadPart(idx, seekTo, autoplay) {
+        partIdx = idx;
+        advancing = false;
+        var part = currentPart();
+        var t = (seekTo == null ? part.def.start : seekTo);
+        segIdx = segAt(part, t);
+        lastWarnKey = "";
+        renderStep(t);
+        if (!player || !playerReady) {
+          pendingPart = { idx: idx, seekTo: t, autoplay: autoplay };
+          setLoading(true);
+          return;
+        }
+        pendingPart = null;
+        if (loadedVideoId === part.def.videoId) {
+          try { player.seekTo(t, true); } catch (e) {}
+          if (autoplay) playNow(); else pauseNow();
+          setLoading(false);
+          return;
+        }
+        loadedVideoId = part.def.videoId;
+        setLoading(true);
+        var opts = { videoId: part.def.videoId, startSeconds: t, endSeconds: part.def.end };
+        try {
+          if (autoplay) { player.loadVideoById(opts); playNow(); }
+          else player.cueVideoById(opts);
+        } catch (e) {}
+      }
+
+      window.onYouTubeIframeAPIReady = function () {
+        player = new YT.Player("yt-holder", {
+          width: "100%", height: "100%",
+          playerVars: {
+            autoplay: 0, controls: 0, rel: 0, playsinline: 1,
+            fs: 0, disablekb: 1, iv_load_policy: 3, modestbranding: 1
+          },
+          events: {
+            onReady: function () {
+              playerReady = true;
+              try { player.unMute(); player.setVolume(100); } catch (e) {}
+              if (pendingPart && session) {
+                var p = pendingPart;
+                loadPart(p.idx, p.seekTo, p.autoplay || state === "running");
+              } else {
+                setLoading(false);
+              }
+            },
+            onStateChange: function (e) {
+              if (e.data === YT.PlayerState.PLAYING) {
+                setLoading(false);
+                hideTap();
+              } else if (e.data === YT.PlayerState.BUFFERING) {
+                if (state === "running") setLoading(true);
+              } else if (e.data === YT.PlayerState.PAUSED) {
+                if (state === "running") showTap("點畫面播放");
+              } else if (e.data === YT.PlayerState.ENDED) {
+                if (state === "running") advancePart();
+              }
+            },
+            onError: function () {
+              setLoading(false);
+              if (state !== "select") showTap("影片載入失敗，點此重試");
+            }
+          }
+        });
+      };
+
+      function nextMoveAfter(part, idx) {
+        for (var i = idx + 1; i < part.segments.length; i++) {
+          if (part.segments[i].type === "move") return part.segments[i].move;
+        }
+        for (var p = partIdx + 1; p < session.parts.length; p++) {
+          var segs = session.parts[p].segments;
+          for (var j = 0; j < segs.length; j++) {
+            if (segs[j].type === "move") return segs[j].move;
+          }
+        }
+        return null;
+      }
+      function renderStep(t) {
+        var part = currentPart(), seg = currentSeg();
+        if (!part || !seg) return;
+        if (t == null) t = playerTime() || seg.start;
+        var isRest = seg.type === "rest";
+        $("player-course-name").textContent = part.def.title;
+        $("player-course-en").textContent = part.def.en;
+        elMoveLbl.textContent = isRest ? "Rest · 休息" : "Now · 現在";
+        elName.textContent = isRest ? "休息" : seg.move.name;
+        elTip.textContent = isRest
+          ? "下一個：" + seg.move.name + "。" + seg.move.tip
+          : seg.move.tip;
+        elCountLbl.textContent =
+          state === "ready" ? "Ready" :
+          state === "paused" ? "Paused" :
+          isRest ? "Rest" : "Work";
+        elCount.classList.toggle("paused", state === "paused");
+        elProgress.textContent = pad2(seg.moveIndex + 1) + " / " + pad2(session.totalMoves);
+        if (isRest) {
+          elNextLbl.textContent = "next exercise";
+          elNext.textContent = seg.move.name;
+        } else {
+          var nm = nextMoveAfter(part, segIdx);
+          elNextLbl.textContent = nm ? "next exercise" : "last one";
+          elNext.textContent = nm ? nm.name : "最後一個動作";
+        }
+        renderCount(t);
+        renderBar(t);
+        if (state === "ready") setBtn(elMain, "play", "開始");
+        else if (state === "running") setBtn(elMain, "pause", "暫停");
+        else if (state === "paused") setBtn(elMain, "play", "繼續");
+        else setBtn(elMain, "play", "開始");
+      }
+      function renderCount(t) {
+        var seg = currentSeg();
+        if (!seg) return;
+        var remain = Math.max(0, seg.end - t);
+        elCount.textContent = pad2(Math.ceil(remain - 0.001));
+      }
+      function renderBar(t) {
+        var part = currentPart();
+        var done = Math.max(0, Math.min(part.dur, t - part.def.start));
+        for (var i = 0; i < partIdx; i++) done += session.parts[i].dur;
+        elBar.style.width = Math.min(100, (done / session.totalDur) * 100) + "%";
+      }
+      function announceSeg(seg) {
+        if (seg.type === "rest") {
+          speak("休息，下一個是" + seg.move.name);
+        } else {
+          speak(seg.move.name + "。" + seg.move.tip);
+        }
+      }
+      function startTick() {
+        stopTick();
+        tickTimer = setInterval(tick, 100);
+      }
+      function stopTick() {
+        if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      }
+      function tick() {
+        if (state !== "running" || !session || !playerReady) return;
+        var part = currentPart();
+        var t = playerTime();
+        if (t >= part.def.end - 0.15) { advancePart(); return; }
+        var idx = segAt(part, t);
+        if (idx !== segIdx) {
+          segIdx = idx;
+          lastWarnKey = "";
+          renderStep(t);
+          announceSeg(currentSeg());
+        } else {
+          renderCount(t);
+          renderBar(t);
+        }
+        var seg = currentSeg();
+        if (seg.type === "move" && voiceOn) {
+          var s = Math.ceil(seg.end - t - 0.001);
+          var key = partIdx + ":" + segIdx + ":" + s;
+          if (key !== lastWarnKey) {
+            if (s === 10) {
+              lastWarnKey = key;
+              var nm = nextMoveAfter(part, segIdx);
+              speak(nm ? "剩10秒，下一個是" + nm.name : "剩10秒，快完成了");
+            } else if (s <= 5 && s >= 1) {
+              lastWarnKey = key;
+              speak(String(s));
+            }
+          }
+        }
+      }
+      function advancePart() {
+        if (advancing || !session) return;
+        advancing = true;
+        if (partIdx + 1 < session.parts.length) {
+          loadPart(partIdx + 1, null, true); /* 下一堂自動連續播放 */
+          var seg = currentSeg();
+          if (seg) announceSeg(seg);
+        } else {
+          finish();
+        }
+      }
+      function requestWake() {
+        if ("wakeLock" in navigator) {
+          navigator.wakeLock.request("screen").then(function (wl) {
+            wakeLock = wl;
+          }).catch(function () {});
+        }
+      }
+      function releaseWake() {
+        if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && state === "running") requestWake();
+      });
+
+      function startRun() {
+        state = "running";
+        renderStep();
+        announceSeg(currentSeg());
+        playNow(); /* 開始鍵手勢內直接開原影片聲音播放 */
+        startTick();
+        requestWake();
+      }
+      function pauseRun() {
+        state = "paused";
+        stopTick();
+        stopSpeak();
+        pauseNow();
+        hideTap();
+        setLoading(false);
+        releaseWake();
+        renderStep();
+      }
+      function resumeRun() {
+        state = "running";
+        renderStep();
+        playNow();
+        hideTap();
+        startTick();
+        requestWake();
+      }
+      function finish() {
+        state = "done";
+        stopTick();
+        stopSpeak();
+        pauseNow();
+        hideTap();
+        setLoading(false);
+        releaseWake();
+        $("play-area").classList.add("hidden");
+        $("done-area").classList.remove("hidden");
+        $("done-sub").textContent = session.course.title + "　·　" + session.totalMoves + " 個動作";
+        speak("完成，辛苦了");
+      }
+      function openCourse(course) {
+        session = buildSession(course);
+        state = "ready";
+        stopTick();
+        stopSpeak();
+        hideTap();
+        $("play-area").classList.remove("hidden");
+        $("done-area").classList.add("hidden");
+        elSelect.classList.add("hidden");
+        elPlayer.classList.remove("hidden");
+        loadPart(0, null, false);
+      }
+      function backToSelect() {
+        state = "select";
+        stopTick();
+        stopSpeak();
+        releaseWake();
+        pauseNow();
+        hideTap();
+        setLoading(false);
+        elPlayer.classList.add("hidden");
+        elSelect.classList.remove("hidden");
+      }
+      function seekTo(idx, t) {
+        var autoplay = state === "running";
+        if (idx !== partIdx || loadedVideoId !== session.parts[idx].def.videoId || !playerReady) {
+          loadPart(idx, t, autoplay);
+        } else {
+          try { player.seekTo(t, true); } catch (e) {}
+          segIdx = segAt(currentPart(), t);
+          lastWarnKey = "";
+          renderStep(t);
+          if (autoplay) playNow();
+        }
+        if (state === "running") announceSeg(currentSeg());
+      }
+      function moveSegStart(part, moveIndex) {
+        for (var i = 0; i < part.segments.length; i++) {
+          if (part.segments[i].moveIndex === moveIndex) return part.segments[i].start;
+        }
+        return part.def.start;
+      }
+      function jumpSkip() {
+        var part = currentPart(), seg = currentSeg();
+        if (!seg) return;
+        /* 跳到這一段結束處：休息段跳過預覽直接開始動作，動作段跳到下一個動作的預覽 */
+        if (seg.end >= part.def.end - 0.01) {
+          if (partIdx + 1 < session.parts.length) seekTo(partIdx + 1, session.parts[partIdx + 1].def.start);
+          else finish();
+        } else {
+          seekTo(partIdx, seg.end + 0.01);
+        }
+      }
+      function jumpPrev() {
+        var part = currentPart(), seg = currentSeg();
+        if (!seg) return;
+        var want = seg.moveIndex - 1;
+        if (want < 0) { seekTo(partIdx, part.def.start); return; }
+        for (var p = partIdx; p >= 0; p--) {
+          var segs = session.parts[p].segments;
+          if (segs[0].moveIndex <= want && want <= segs[segs.length - 1].moveIndex) {
+            seekTo(p, moveSegStart(session.parts[p], want) + 0.01);
+            return;
+          }
+        }
+        seekTo(0, session.parts[0].def.start);
+      }
+      function restartRun() {
+        $("done-area").classList.add("hidden");
+        $("play-area").classList.remove("hidden");
+        state = "running";
+        seekTo(0, session.parts[0].def.start);
+        startTick();
+        requestWake();
+      }
+
+      setBtn($("btn-back"), "back", "課程");
+      setBtn($("btn-prev"), "prev", "上一個");
+      setBtn($("btn-skip"), "next", "跳過");
+      setBtn($("btn-restart"), "restart", "");
+      setBtn($("btn-again"), "restart", "再做一次");
+      setBtn($("btn-done-back"), "back", "選課程");
+      elMain.addEventListener("click", function () {
+        if (state === "ready") startRun();
+        else if (state === "running") pauseRun();
+        else if (state === "paused") resumeRun();
+      });
+      $("btn-skip").addEventListener("click", function () {
+        if (state === "ready" || state === "running" || state === "paused") jumpSkip();
+      });
+      $("btn-prev").addEventListener("click", function () {
+        if (state === "ready" || state === "running" || state === "paused") jumpPrev();
+      });
+      $("btn-restart").addEventListener("click", function () {
+        if (state === "ready" || state === "running" || state === "paused") restartRun();
+      });
+      $("btn-again").addEventListener("click", restartRun);
+      $("btn-back").addEventListener("click", backToSelect);
+      $("btn-done-back").addEventListener("click", backToSelect);
+
+      var list = $("course-list");
+      COURSES.forEach(function (c, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "course" + (c.all ? " all" : "");
+        function div(cls, text) {
+          var d = document.createElement("div");
+          d.className = cls;
+          d.textContent = text;
+          return d;
+        }
+        b.appendChild(div("no", pad2(i + 1)));
+        b.appendChild(div("en", c.en));
+        b.appendChild(div("t", c.title));
+        b.appendChild(div("s", c.sub));
+        var foot = document.createElement("div");
+        foot.className = "foot";
+        foot.appendChild(div("dur", fmtDur(courseDur(c))));
+        foot.appendChild(div("moves", courseMoveCount(c) + " 個動作"));
+        b.appendChild(foot);
+        b.addEventListener("click", function () { openCourse(c); });
+        list.appendChild(b);
+      });
+      updateVoiceButtons();
+      /* 點畫面（遮罩擋住 YouTube 介面，不會點去 YouTube）：暫停中點一下繼續 */
+      $("shield").addEventListener("click", function () {
+        if (state === "paused") resumeRun();
+        else if (state === "ready") startRun();
+      });
+      $("tap-play").addEventListener("click", function () {
+        hideTap();
+        if (state === "running" || state === "paused" || state === "ready") {
+          if (state !== "running") { state = "running"; startTick(); requestWake(); }
+          if (loadedVideoId && playerReady) playNow();
+          else if (session) loadPart(partIdx, currentSeg() ? currentSeg().start : null, true);
+          renderStep();
+        }
+      });
+    </script>
+  </body>
+</html>
