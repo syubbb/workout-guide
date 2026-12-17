@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=9" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=9" />
-    <link rel="manifest" href="manifest.webmanifest?v=9" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=10" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=10" />
+    <link rel="manifest" href="manifest.webmanifest?v=10" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -172,18 +172,19 @@
          所以 #yt-holder 的 inset:0 也會套到 iframe 上，必須在下面用更高
          權重的選擇器把 iframe 拉回正中央，否則影片會被釘在左上角只露一角。 */
       #yt-holder { position: absolute; inset: 0; pointer-events: none !important; }
-      /* 影片以「全身完整可見」優先放大：高度約舞台的 106%，只微裁頂部
-         YouTube 標題列與底部一點點，頭到腳不切；寬度不足填滿時左右留
-         窄邊（給角落的半透明資訊塊），不再用 cover 把上下大裁特裁。
+      /* 影片放大並上移：內容高度約舞台的 120%、頂部裁約 15%，
+         YouTube 標題列＋頻道頭像、影片右上角燒入的圓圈倒數都裁出畫面，
+         人物全身仍完整入鏡。iframe 本身比 16:9 更高（上下留黑邊區），
+         YouTube 的標題列與底部 logo／更多影片／分享圖示落在黑邊區，
+         再被舞台邊緣裁掉，不疊在人物身上。
          JS fitVideo 會再依實際像素精準設定，這裡是後備。 */
       .video-wrap iframe, .video-wrap iframe#yt-holder {
         position: absolute;
-        top: 48% !important; left: 50% !important;
+        top: -32cqh !important; left: 50% !important;
         right: auto !important; bottom: auto !important;
-        transform: translate(-50%, -50%);
-        aspect-ratio: 16 / 9;
-        width: clamp(88cqw, 188.44cqh, 125cqw);
-        height: clamp(49.5cqw, 106cqh, 70.31cqw);
+        transform: translateX(-54%);
+        width: clamp(92cqw, 213.33cqh, 112cqw);
+        height: clamp(calc(51.75cqw + 28cqh), 148cqh, calc(63cqw + 28cqh));
         border: 0; display: block; background: #000;
         pointer-events: none !important;
       }
@@ -193,6 +194,23 @@
         pointer-events: auto; touch-action: manipulation;
         -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
       }
+      /* 暫停／待開始時 YouTube 會把影片縮成卡片、露出標題／更多影片／
+         logo 並把背景變暗擋視線：用我們自己的全舞台不透明遮罩蓋住，
+         只留置中小播放圖示；我們的小字資訊與控制按鈕在遮罩上方照常可用，
+         按播放遮罩立刻消失 */
+      .pause-mask {
+        position: absolute; inset: 0; z-index: 4;
+        background: #000;
+        display: flex; align-items: center; justify-content: center;
+        -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+      }
+      .pause-play {
+        width: 64px; height: 64px; border-radius: 50%;
+        border: 1px solid rgba(247,245,240,.5);
+        background: rgba(247,245,240,.06);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .pause-play svg { width: 26px; height: 26px; margin-left: 3px; }
       .tap-play {
         position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
         z-index: 7; display: inline-flex; align-items: center; gap: 12px;
@@ -207,40 +225,28 @@
       .shade { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
       .hud { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 58px; pointer-events: none; }
 
+      /* 上半部只留小小 01/22 與下一個動作名一行小字，
+         不再有英文課程名／長課程名／next exercise 整條帶遮住影片 */
       .hud-top {
         display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
-        padding: 10px 12px 0;
+        padding: 8px 10px 0;
       }
       .course-tag {
-        display: flex; align-items: baseline; gap: 12px; min-width: 0;
-        background: rgba(0,0,0,.38); border-radius: 999px; padding: 7px 16px;
-      }
-      .course-tag .en {
-        font-family: var(--serif-en); font-size: 11px; letter-spacing: .34em;
-        text-transform: uppercase; color: var(--dim); white-space: nowrap;
-      }
-      .course-tag .tc {
-        font-family: var(--serif-tc); font-weight: 700; font-size: clamp(14px, 4.2cqh, 20px);
-        letter-spacing: .26em; white-space: nowrap;
+        background: rgba(0,0,0,.28); border-radius: 999px; padding: 4px 10px;
       }
       .course-tag .prog {
-        font-family: var(--serif-en); font-size: 13px; letter-spacing: .24em;
-        color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap;
+        font-family: var(--serif-en); font-size: 12px; letter-spacing: .18em;
+        color: var(--paper); font-variant-numeric: tabular-nums; white-space: nowrap;
       }
       .next-strip {
-        background: rgba(0,0,0,.42); color: var(--paper); flex: none;
-        border-radius: 999px; padding: 7px 16px; max-width: 48%;
-        display: flex; align-items: baseline; gap: 10px;
-      }
-      .next-strip .lbl {
-        font-family: var(--serif-en); font-style: italic; font-size: 12px;
-        letter-spacing: .26em; text-transform: lowercase; color: var(--dim);
-        white-space: nowrap;
+        background: rgba(0,0,0,.28); color: var(--paper); flex: none;
+        border-radius: 999px; padding: 4px 12px 5px; max-width: 42%;
       }
       .next-strip .name {
         font-family: var(--serif-tc); font-weight: 700;
-        font-size: clamp(13px, 4.2cqh, 20px); letter-spacing: .18em; line-height: 1.3;
+        font-size: clamp(12px, 3.4cqh, 16px); letter-spacing: .12em; line-height: 1.35;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
 
       .hud-bottom {
@@ -261,21 +267,17 @@
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
+      /* 倒數只留我們這一個：右下角小膠囊秒數、半透明，
+         不再用 WORK/REST 大板塊擋人（影片右上角圓圈倒數已裁出畫面） */
       .count-block {
-        background: rgba(0,0,0,.42); color: var(--paper); flex: none;
-        border-radius: 16px; padding: 6px 16px 8px;
-        display: flex; align-items: flex-end; gap: 10px;
-      }
-      .count-block .lbl {
-        writing-mode: vertical-rl;
-        font-family: var(--serif-en); font-size: 11px; font-weight: 600;
-        letter-spacing: .42em; text-transform: uppercase; color: var(--dim);
-        padding-bottom: 5px;
+        background: rgba(0,0,0,.32); color: var(--paper); flex: none;
+        border-radius: 999px; padding: 2px 12px 3px;
       }
       .count {
-        font-family: var(--serif-en); font-weight: 600; line-height: .92;
-        font-size: clamp(34px, 10.5cqh, 60px); letter-spacing: .02em;
-        font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right;
+        font-family: var(--serif-en); font-weight: 600; line-height: 1.15;
+        font-size: clamp(19px, 5.6cqh, 27px); letter-spacing: .04em;
+        font-variant-numeric: tabular-nums; min-width: 2ch; text-align: center;
+        text-shadow: 0 1px 6px rgba(0,0,0,.55);
       }
       .count.paused { opacity: .4; }
 
@@ -307,19 +309,18 @@
       .ctl.main svg { width: 18px; height: 18px; }
       .ctl.main:active { background: #fff; }
       .loading {
-        position: absolute; left: 50%; top: 54px; transform: translateX(-50%);
-        background: rgba(0,0,0,.5); color: var(--paper); border-radius: 999px;
+        position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+        background: rgba(0,0,0,.32); color: var(--paper); border-radius: 999px;
         pointer-events: none; z-index: 6;
-        padding: 7px 18px 8px; white-space: nowrap;
-        font-family: var(--serif-en); font-size: 13px; font-weight: 600; letter-spacing: .38em; text-indent: .18em;
+        padding: 5px 12px 6px; white-space: nowrap;
+        font-family: var(--serif-en); font-size: 11px; font-weight: 600; letter-spacing: .3em; text-indent: .15em;
       }
       .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(247,245,240,.18); z-index: 6; }
       .bar > div { height: 100%; width: 0%; background: var(--paper); transition: width .15s linear; }
 
       /* 手機直拿旋轉後的舞台較窄：收起英文小字，按鈕縮緊，全部排得下不重疊 */
       @container (max-width: 700px) {
-        .course-tag .en, .next-strip .lbl { display: none; }
-        .next-strip { max-width: 56%; }
+        .next-strip { max-width: 52%; }
         .ctl { padding: 0 10px; letter-spacing: .14em; }
         .ctl.icon-only { padding: 0 10px; }
         .ctl.main { padding: 0 18px; }
@@ -343,7 +344,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=9" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=10" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -367,17 +368,17 @@
             <div class="shade"></div>
           </div>
           <div class="shield" id="shield"></div>
+          <div class="pause-mask hidden" id="pause-mask" aria-hidden="true">
+            <span class="pause-play"><svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M8 5.5v13l11-6.5z"/></svg></span>
+          </div>
 
           <div id="play-area">
             <div class="hud">
               <div class="hud-top">
                 <div class="course-tag">
-                  <div class="en" id="player-course-en"></div>
-                  <div class="tc" id="player-course-name"></div>
                   <div class="prog" id="progress-text"></div>
                 </div>
                 <div class="next-strip" id="next-strip">
-                  <div class="lbl" id="next-lbl">next exercise</div>
                   <div class="name" id="next-text"></div>
                 </div>
               </div>
@@ -388,7 +389,6 @@
                   <p class="move-tip" id="move-tip"></p>
                 </div>
                 <div class="count-block">
-                  <div class="lbl" id="count-lbl">Ready</div>
                   <div class="count" id="count">30</div>
                 </div>
               </div>
@@ -438,11 +438,14 @@
          主畫面 App 沒有這個變數，維持附圖1 的大小與小邊距。 */
       var stageEl = document.querySelector(".stage");
 
-      /* 影片 iframe 16:9 以全身完整可見優先：高度放大到舞台的 106%，
-         中心上移至 48%，只微裁頂部 YouTube 標題列、底部幾乎不裁，
-         頭到腳完整入鏡；手機直拿舞台較寬時左右留窄邊，不再把上下
-         大裁特裁遮住動作。寬度夾在舞台寬 88%–125% 之間，
-         避免超寬/方形視窗時過度裁切或留大黑邊。
+      /* 影片放大上移裁掉上半部文字：內容高度約舞台的 120%、頂部裁約
+         15%，YouTube 標題列＋頻道頭像與影片右上角燒入的圓圈倒數都
+         裁出畫面，只留我們右下角一個小倒數；人物全身仍完整入鏡。
+         iframe 本身比 16:9 更高（上下各留約 14% 舞台高的黑邊區，
+         影片在 iframe 內垂直置中），YouTube 標題列與底部 logo／
+         更多影片／分享圖示落在黑邊區再被舞台邊緣裁掉。
+         寬度夾在舞台寬 92%–112% 之間，避免超寬/方形視窗過度裁切；
+         內容比舞台矮時（桌面）只微上移，不裁頭。
          位置與寬高全用 inline style 設定，任何 CSS 規則（包括 YT API
          換上來的 #yt-holder inset:0）都蓋不掉。 */
       function fitVideo() {
@@ -451,15 +454,19 @@
         if (!wrap || !ifr) return;
         var cw = wrap.clientWidth, ch = wrap.clientHeight;
         if (!cw || !ch) return;
-        var w = Math.min(cw * 1.25, Math.max(cw * 0.88, ch * 16 / 9 * 1.06));
+        var vw = Math.min(cw * 1.12, Math.max(cw * 0.92, ch * 16 / 9 * 1.20));
+        var vh = vw * 9 / 16;
+        var extra = ch * 0.14; /* iframe 上下黑邊區：YT 介面落在此處被裁掉 */
+        var vTop = Math.max(-vh * 0.15, (ch - vh) / 2 - ch * 0.10);
+        var vLeft = (cw - vw) / 2 - Math.max(0, vw - cw) * 0.25;
         ifr.style.position = "absolute";
-        ifr.style.top = (ch * 0.48) + "px";
-        ifr.style.left = "50%";
+        ifr.style.top = (vTop - extra) + "px";
+        ifr.style.left = vLeft + "px";
         ifr.style.right = "auto";
         ifr.style.bottom = "auto";
-        ifr.style.transform = "translate(-50%, -50%)";
-        ifr.style.width = w + "px";
-        ifr.style.height = (w * 9 / 16) + "px";
+        ifr.style.transform = "none";
+        ifr.style.width = vw + "px";
+        ifr.style.height = (vh + extra * 2) + "px";
         ifr.style.pointerEvents = "none";
       }
       function cssVarPx(name) {
@@ -656,8 +663,8 @@
       var $ = function (id) { return document.getElementById(id); };
       var elSelect = $("screen-select"), elPlayer = $("screen-player");
       var elName = $("move-name"), elTip = $("move-tip"), elCount = $("count");
-      var elCountLbl = $("count-lbl"), elMoveLbl = $("move-lbl");
-      var elProgress = $("progress-text"), elNext = $("next-text"), elNextLbl = $("next-lbl"), elBar = $("bar-fill");
+      var elMoveLbl = $("move-lbl");
+      var elProgress = $("progress-text"), elNext = $("next-text"), elBar = $("bar-fill");
       var elMain = $("btn-main");
       var advancing = false;
 
@@ -719,6 +726,7 @@
         $("tap-play").classList.remove("hidden");
       }
       function hideTap() { $("tap-play").classList.add("hidden"); }
+      function showPauseMask(on) { $("pause-mask").classList.toggle("hidden", !on); }
 
       function currentPart() { return session ? session.parts[partIdx] : null; }
       function currentSeg() {
@@ -756,7 +764,7 @@
         renderStep(t);
         if (!player || !playerReady) {
           pendingPart = { idx: idx, seekTo: t, autoplay: autoplay };
-          setLoading(true);
+          setLoading(state === "running");
           return;
         }
         pendingPart = null;
@@ -767,7 +775,7 @@
           return;
         }
         loadedVideoId = part.def.videoId;
-        setLoading(true);
+        setLoading(state === "running");
         var opts = { videoId: part.def.videoId, startSeconds: t, endSeconds: part.def.end };
         try {
           if (autoplay) { player.loadVideoById(opts); playNow(); }
@@ -809,10 +817,17 @@
               if (e.data === YT.PlayerState.PLAYING) {
                 setLoading(false);
                 hideTap();
+                showPauseMask(false);
               } else if (e.data === YT.PlayerState.BUFFERING) {
                 if (state === "running") setLoading(true);
               } else if (e.data === YT.PlayerState.PAUSED) {
-                if (state === "running") showTap("點畫面播放");
+                /* 不管是我們按暫停還是播放器自己停下，都蓋乾淨遮罩，
+                   不讓 YouTube 暫停卡片的標題／更多影片／logo 露出來 */
+                if (state === "running" || state === "paused" || state === "ready") {
+                  hideTap();
+                  setLoading(false);
+                  showPauseMask(true);
+                }
               } else if (e.data === YT.PlayerState.ENDED) {
                 if (state === "running") advancePart();
               }
@@ -842,24 +857,17 @@
         if (!part || !seg) return;
         if (t == null) t = playerTime() || seg.start;
         var isRest = seg.type === "rest";
-        $("player-course-name").textContent = part.def.title;
-        $("player-course-en").textContent = part.def.en;
         elMoveLbl.textContent = isRest ? "Rest · 休息" : "Now · 現在";
         /* 左下角只顯示一行：動作名稱；休息時一行帶出下一個動作，不再顯示說明 */
         elName.textContent = isRest ? "休息 · 下一個：" + seg.move.name : seg.move.name;
         elTip.textContent = "";
-        elCountLbl.textContent =
-          state === "ready" ? "Ready" :
-          state === "paused" ? "Paused" :
-          isRest ? "Rest" : "Work";
         elCount.classList.toggle("paused", state === "paused");
-        elProgress.textContent = pad2(seg.moveIndex + 1) + " / " + pad2(session.totalMoves);
+        /* 上半部只留小小 01/22；右上只留下一個動作名一行小字 */
+        elProgress.textContent = pad2(seg.moveIndex + 1) + "/" + pad2(session.totalMoves);
         if (isRest) {
-          elNextLbl.textContent = "next exercise";
           elNext.textContent = seg.move.name;
         } else {
           var nm = nextMoveAfter(part, segIdx);
-          elNextLbl.textContent = nm ? "next exercise" : "last one";
           elNext.textContent = nm ? nm.name : "最後一個動作";
         }
         renderCount(t);
@@ -953,6 +961,7 @@
 
       function startRun() {
         state = "running";
+        showPauseMask(false);
         renderStep();
         announceSeg(currentSeg());
         playNow(); /* 開始鍵手勢內直接開原影片聲音播放 */
@@ -961,6 +970,7 @@
       }
       function pauseRun() {
         state = "paused";
+        showPauseMask(true);
         stopTick();
         stopSpeak();
         pauseNow();
@@ -971,6 +981,7 @@
       }
       function resumeRun() {
         state = "running";
+        showPauseMask(false);
         renderStep();
         playNow();
         hideTap();
@@ -979,6 +990,7 @@
       }
       function finish() {
         state = "done";
+        showPauseMask(false);
         stopTick();
         stopSpeak();
         pauseNow();
@@ -996,6 +1008,7 @@
         stopTick();
         stopSpeak();
         hideTap();
+        showPauseMask(true); /* 待開始也蓋遮罩，不露 YouTube 縮圖標題 */
         $("play-area").classList.remove("hidden");
         $("done-area").classList.add("hidden");
         elSelect.classList.add("hidden");
@@ -1007,6 +1020,7 @@
       }
       function backToSelect() {
         state = "select";
+        showPauseMask(false);
         stopTick();
         stopSpeak();
         releaseWake();
@@ -1064,6 +1078,7 @@
         $("done-area").classList.add("hidden");
         $("play-area").classList.remove("hidden");
         state = "running";
+        showPauseMask(false);
         seekTo(0, session.parts[0].def.start);
         startTick();
         requestWake();
@@ -1195,8 +1210,14 @@
       });
       $("shield").addEventListener("contextmenu", function (e) { e.preventDefault(); });
       $("shield").addEventListener("dragstart", function (e) { e.preventDefault(); });
+      $("pause-mask").addEventListener("click", function () {
+        if (state === "ready") startRun();
+        else if (state === "paused" || state === "running") resumeRun();
+      });
+      $("pause-mask").addEventListener("contextmenu", function (e) { e.preventDefault(); });
       $("tap-play").addEventListener("click", function () {
         hideTap();
+        showPauseMask(false);
         if (state === "running" || state === "paused" || state === "ready") {
           if (state !== "running") { state = "running"; startTick(); requestWake(); }
           if (loadedVideoId && playerReady) playNow();
