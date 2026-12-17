@@ -16,9 +16,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=5" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5" />
-    <link rel="manifest" href="manifest.webmanifest?v=5" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=6" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
+    <link rel="manifest" href="manifest.webmanifest?v=6" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -155,17 +155,18 @@
          所以 #yt-holder 的 inset:0 也會套到 iframe 上，必須在下面用更高
          權重的選擇器把 iframe 拉回正中央，否則影片會被釘在左上角只露一角。 */
       #yt-holder { position: absolute; inset: 0; pointer-events: none !important; }
-      /* 影片強制 16:9 滿版裁切（cover），置中填滿整個舞台，不拉伸、不變形、
-         不偏移；JS fitVideo 會再依實際像素精準設定位置與寬高，這裡是後備。 */
+      /* 影片以「全身完整可見」優先放大：高度約舞台的 106%，只微裁頂部
+         YouTube 標題列與底部一點點，頭到腳不切；寬度不足填滿時左右留
+         窄邊（給角落的半透明資訊塊），不再用 cover 把上下大裁特裁。
+         JS fitVideo 會再依實際像素精準設定，這裡是後備。 */
       .video-wrap iframe, .video-wrap iframe#yt-holder {
         position: absolute;
-        top: 45% !important; left: 50% !important;
+        top: 48% !important; left: 50% !important;
         right: auto !important; bottom: auto !important;
         transform: translate(-50%, -50%);
         aspect-ratio: 16 / 9;
-        width: max(112cqw, 199.11cqh);
-        height: max(112cqh, 63cqw);
-        min-width: 100%; min-height: 100%;
+        width: clamp(88cqw, 188.44cqh, 125cqw);
+        height: clamp(49.5cqw, 106cqh, 70.31cqw);
         border: 0; display: block; background: #000;
         pointer-events: none !important;
       }
@@ -185,29 +186,24 @@
         box-shadow: 0 10px 40px rgba(0,0,0,.55);
       }
       .tap-play svg { width: 22px; height: 22px; flex: none; }
-      .shade {
-        position: absolute; inset: 0; pointer-events: none; z-index: 3;
-        background:
-          linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,0) 18%),
-          linear-gradient(to top, rgba(0,0,0,.4), rgba(0,0,0,0) 22%);
-      }
-      /* HUD：上條（課程＋下一個）與下條（動作＋倒數）貼邊排齊，
-         中間整片留給人物；上條同時蓋住 YouTube 標題列殘影，
-         下條＋控制列蓋住右下角 YouTube logo。尺寸全用 cqh 依舞台高度縮放。 */
-      .hud { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 64px; pointer-events: none; }
+      /* 不再用上下漸層黑幕遮影片；資訊改成小塊半透明底貼在四個角落 */
+      .shade { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+      .hud { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 58px; pointer-events: none; }
 
       .hud-top {
-        display: flex; align-items: center; justify-content: space-between; gap: 14px;
-        padding: 8px 14px 18px;
-        background: linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,.62) 62%, rgba(0,0,0,0));
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+        padding: 10px 12px 0;
       }
-      .course-tag { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 1; }
+      .course-tag {
+        display: flex; align-items: baseline; gap: 12px; min-width: 0;
+        background: rgba(0,0,0,.38); border-radius: 999px; padding: 7px 16px;
+      }
       .course-tag .en {
         font-family: var(--serif-en); font-size: 11px; letter-spacing: .34em;
         text-transform: uppercase; color: var(--dim); white-space: nowrap;
       }
       .course-tag .tc {
-        font-family: var(--serif-tc); font-weight: 700; font-size: clamp(15px, 4.8cqh, 24px);
+        font-family: var(--serif-tc); font-weight: 700; font-size: clamp(14px, 4.2cqh, 20px);
         letter-spacing: .26em; white-space: nowrap;
       }
       .course-tag .prog {
@@ -215,89 +211,92 @@
         color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap;
       }
       .next-strip {
-        background: var(--paper); color: var(--ink); flex: none;
-        padding: 7px 14px; max-width: 48%;
+        background: rgba(0,0,0,.42); color: var(--paper); flex: none;
+        border-radius: 999px; padding: 7px 16px; max-width: 48%;
         display: flex; align-items: baseline; gap: 10px;
       }
       .next-strip .lbl {
         font-family: var(--serif-en); font-style: italic; font-size: 12px;
-        letter-spacing: .26em; text-transform: lowercase; color: rgba(10,10,10,.6);
+        letter-spacing: .26em; text-transform: lowercase; color: var(--dim);
         white-space: nowrap;
       }
       .next-strip .name {
         font-family: var(--serif-tc); font-weight: 700;
-        font-size: clamp(13px, 4.4cqh, 21px); letter-spacing: .18em; line-height: 1.3;
+        font-size: clamp(13px, 4.2cqh, 20px); letter-spacing: .18em; line-height: 1.3;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
 
       .hud-bottom {
-        display: flex; align-items: flex-end; gap: 14px;
-        padding: 24px 14px 8px;
-        background: linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.7) 58%, rgba(0,0,0,0));
+        display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
+        padding: 0 12px 6px;
       }
-      .move-info { flex: 1; min-width: 0; }
+      .move-info {
+        min-width: 0; max-width: 54%;
+        background: rgba(0,0,0,.38); border-radius: 16px; padding: 8px 16px 10px;
+      }
       .move-info .lbl {
         font-family: var(--serif-en); font-size: 10px; letter-spacing: .44em;
         text-transform: uppercase; color: var(--dim);
       }
       .move-name {
-        font-family: var(--serif-tc); font-weight: 900; margin: 2px 0 0;
-        font-size: clamp(19px, 6.4cqh, 34px); letter-spacing: .14em; line-height: 1.2;
+        font-family: var(--serif-tc); font-weight: 900; margin: 1px 0 0;
+        font-size: clamp(18px, 5.8cqh, 30px); letter-spacing: .14em; line-height: 1.2;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        text-shadow: 0 2px 14px rgba(0,0,0,.6);
       }
       .move-tip {
-        margin: 4px 0 0; font-size: clamp(11px, 3.5cqh, 16px); font-weight: 300;
-        letter-spacing: .14em; line-height: 1.45; color: rgba(247,245,240,.9);
+        margin: 3px 0 0; font-size: clamp(11px, 3.3cqh, 15px); font-weight: 300;
+        letter-spacing: .14em; line-height: 1.45; color: rgba(247,245,240,.92);
         display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-        text-shadow: 0 1px 8px rgba(0,0,0,.7);
       }
       .count-block {
-        background: var(--paper); color: var(--ink); flex: none;
-        padding: 5px 14px 7px; display: flex; align-items: flex-end; gap: 10px;
+        background: rgba(0,0,0,.42); color: var(--paper); flex: none;
+        border-radius: 16px; padding: 6px 16px 8px;
+        display: flex; align-items: flex-end; gap: 10px;
       }
       .count-block .lbl {
         writing-mode: vertical-rl;
         font-family: var(--serif-en); font-size: 11px; font-weight: 600;
-        letter-spacing: .42em; text-transform: uppercase; color: rgba(10,10,10,.55);
+        letter-spacing: .42em; text-transform: uppercase; color: var(--dim);
         padding-bottom: 5px;
       }
       .count {
         font-family: var(--serif-en); font-weight: 600; line-height: .92;
-        font-size: clamp(36px, 11.5cqh, 68px); letter-spacing: .02em;
+        font-size: clamp(34px, 10.5cqh, 60px); letter-spacing: .02em;
         font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right;
       }
       .count.paused { opacity: .4; }
 
+      /* 控制列不再是一整條實心黑底：只有半透明膠囊按鈕浮在影片下緣，
+         按鈕之間的影片（腳）看得到 */
       .controls {
         position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
         display: flex; align-items: center; justify-content: center; gap: 8px;
-        padding: 7px 12px 9px; pointer-events: none;
-        background: rgba(0,0,0,.94);
+        padding: 6px 12px 10px; pointer-events: none;
       }
       .controls > * { pointer-events: auto; }
       .ctl {
         display: inline-flex; align-items: center; gap: 7px;
-        border: 1px solid rgba(247,245,240,.45); border-radius: 999px;
-        background: rgba(0,0,0,.55);
-        padding: 0 14px; min-height: 44px;
+        border: 1px solid rgba(247,245,240,.4); border-radius: 999px;
+        background: rgba(0,0,0,.42);
+        padding: 0 13px; min-height: 42px;
         font-size: 13px; letter-spacing: .22em; text-indent: .06em; white-space: nowrap;
         transition: border-color .2s, background .2s;
       }
-      .ctl:active { border-color: var(--paper); background: rgba(0,0,0,.65); }
+      .ctl:active { border-color: var(--paper); background: rgba(0,0,0,.6); }
       .ctl svg { width: 17px; height: 17px; flex: none; }
-      .ctl.icon-only { padding: 0 12px; }
+      .ctl.icon-only { padding: 0 11px; }
       .ctl.off { color: var(--dim); }
       .ctl.main {
-        background: var(--paper); color: var(--ink); border-color: var(--paper);
-        min-height: 48px; padding: 0 24px;
+        background: rgba(247,245,240,.92); color: var(--ink); border-color: transparent;
+        min-height: 46px; padding: 0 22px;
         font-family: var(--serif-tc); font-weight: 700; font-size: 16px; letter-spacing: .36em; text-indent: .18em;
       }
       .ctl.main svg { width: 18px; height: 18px; }
       .ctl.main:active { background: #fff; }
       .loading {
-        position: absolute; left: 50%; top: 58px; transform: translateX(-50%);
-        background: var(--paper); color: var(--ink); pointer-events: none; z-index: 6;
+        position: absolute; left: 50%; top: 54px; transform: translateX(-50%);
+        background: rgba(0,0,0,.5); color: var(--paper); border-radius: 999px;
+        pointer-events: none; z-index: 6;
         padding: 7px 18px 8px; white-space: nowrap;
         font-family: var(--serif-en); font-size: 13px; font-weight: 600; letter-spacing: .38em; text-indent: .18em;
       }
@@ -331,7 +330,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=5" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=6" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -430,19 +429,22 @@
              window.matchMedia("(display-mode: fullscreen)").matches));
       }
 
-      /* 影片 iframe 強制 16:9 放大 112% 滿版裁切並上移：頂部裁掉 YouTube 標題列，
-         底部 logo 由控制列蓋住，人物置中；
+      /* 影片 iframe 16:9 以全身完整可見優先：高度放大到舞台的 106%，
+         中心上移至 48%，只微裁頂部 YouTube 標題列、底部幾乎不裁，
+         頭到腳完整入鏡；手機直拿舞台較寬時左右留窄邊，不再把上下
+         大裁特裁遮住動作。寬度夾在舞台寬 88%–125% 之間，
+         避免超寬/方形視窗時過度裁切或留大黑邊。
          位置與寬高全用 inline style 設定，任何 CSS 規則（包括 YT API
-         換上來的 #yt-holder inset:0）都蓋不掉，直式橫式都置中填滿。 */
+         換上來的 #yt-holder inset:0）都蓋不掉。 */
       function fitVideo() {
         var wrap = document.getElementById("video-wrap");
         var ifr = wrap ? wrap.querySelector("iframe") : null;
         if (!wrap || !ifr) return;
         var cw = wrap.clientWidth, ch = wrap.clientHeight;
         if (!cw || !ch) return;
-        var w = Math.max(cw, ch * 16 / 9) * 1.12;
+        var w = Math.min(cw * 1.25, Math.max(cw * 0.88, ch * 16 / 9 * 1.06));
         ifr.style.position = "absolute";
-        ifr.style.top = (ch * 0.45) + "px";
+        ifr.style.top = (ch * 0.48) + "px";
         ifr.style.left = "50%";
         ifr.style.right = "auto";
         ifr.style.bottom = "auto";
