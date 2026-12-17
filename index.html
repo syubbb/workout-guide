@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=14" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=14" />
-    <link rel="manifest" href="manifest.webmanifest?v=14" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=15" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=15" />
+    <link rel="manifest" href="manifest.webmanifest?v=15" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -197,22 +197,15 @@
         -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
       }
       /* 暫停時要看得到當下影片畫面（人物姿勢）：遮罩全透明、不蓋黑，
-         只留置中小播放圖示，點畫面任何地方繼續播放。
+         中間不放任何播放圖示/logo，只留當下暫停畫面；
+         點畫面任何地方就自動繼續播放。
          YouTube 暫停時跳出的標題／更多影片不用黑遮罩蓋，改由
          fitVideo 在暫停時加深上下裁切，把它們推出舞台外藏掉。 */
       .pause-mask {
         position: absolute; inset: 0; z-index: 4;
         background: transparent;
-        display: flex; align-items: center; justify-content: center;
         -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
       }
-      .pause-play {
-        width: 56px; height: 56px; border-radius: 50%;
-        border: 1px solid rgba(247,245,240,.55);
-        background: rgba(0,0,0,.45);
-        display: flex; align-items: center; justify-content: center;
-      }
-      .pause-play svg { width: 22px; height: 22px; margin-left: 3px; }
       .tap-play {
         position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
         z-index: 7; display: inline-flex; align-items: center; gap: 12px;
@@ -355,7 +348,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=14" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=15" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -378,9 +371,7 @@
             <div class="shade"></div>
           </div>
           <div class="shield" id="shield"></div>
-          <div class="pause-mask hidden" id="pause-mask" aria-hidden="true">
-            <span class="pause-play"><svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M8 5.5v13l11-6.5z"/></svg></span>
-          </div>
+          <div class="pause-mask hidden" id="pause-mask" aria-hidden="true"></div>
 
           <div id="play-area">
             <div class="hud">
@@ -711,7 +702,7 @@
       function hideTap() { $("tap-play").classList.add("hidden"); }
       function showPauseMask(on) {
         $("pause-mask").classList.toggle("hidden", !on);
-        /* 顯示暫停圖示時先加深裁切藏 YT 標題／更多影片；
+        /* 進入暫停時先加深裁切藏 YT 標題／更多影片；
            隱藏時先不還原，等真正 PLAYING 再還原，避免按繼續的
            瞬間暫停介面閃出來 */
         if (on && !pausedCrop) { pausedCrop = true; fitVideo(); }
@@ -824,8 +815,8 @@
                     if (state === "running") playNow();
                   }, 300);
                 } else if (state === "paused" || state === "ready") {
-                  /* 使用者按暫停：透明遮罩只留小播放圖示，當下畫面
-                     照常看得到；YT 標題／更多影片靠加深裁切藏掉 */
+                  /* 使用者按暫停：透明遮罩不放任何播放圖示，當下畫面
+                     照常看得到，點畫面任何地方繼續；YT 標題／更多影片靠加深裁切藏掉 */
                   hideTap();
                   setLoading(false);
                   showPauseMask(true);
