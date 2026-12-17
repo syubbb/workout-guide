@@ -2,23 +2,22 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="站立燃脂、腿部深度放鬆、背部放鬆" />
     <meta name="theme-color" content="#000000" />
     <!-- 加入主畫面：名稱、扁平插畫伸展 Logo；以獨立 App（standalone）開啟，不用瀏覽器。
-         全畫面：viewport-fit=cover + black-translucent，內容延伸到最上方狀態列
-         （時間、Wi-Fi、電池）底下與螢幕底部，不留狀態列專用底色/空白；
-         改完要刪掉舊圖示重新加入主畫面才會套用。
+         狀態列（時間、Wi-Fi、電池）正常顯示，內容在狀態列下方的安全區內，
+         不延伸覆蓋狀態列；改完要刪掉舊圖示重新加入主畫面才會套用。
          Premium 登入走課程頁的「登入 Premium」按鈕：點了跳出 Google 登入窗口
          （window.open 彈出 ServiceLogin?service=youtube），登入後關閉窗口回到 App。 -->
     <meta name="apple-mobile-web-app-title" content="伸展運動" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=6" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
-    <link rel="manifest" href="manifest.webmanifest?v=6" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=7" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7" />
+    <link rel="manifest" href="manifest.webmanifest?v=7" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -35,9 +34,8 @@
         --sans-tc: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-      /* 全畫面：高度用 large viewport（含狀態列底下與底部），
-         不用 svh（small viewport 會把狀態列那欄排除、留黑邊） */
-      html, body { height: 100%; height: 100lvh; overscroll-behavior: none; background: #000; }
+      /* 高度用動態可視範圍（狀態列下方的安全區），不延伸到狀態列底下 */
+      html, body { height: 100%; height: 100dvh; overscroll-behavior: none; background: #000; }
       body {
         margin: 0; background: #000; color: var(--paper);
         font-family: var(--sans-tc);
@@ -52,20 +50,19 @@
       /* ===== 整體橫向：手機直拿，內容旋轉 90 度填滿全螢幕 =====
          尺寸與位置由 JS 依 visualViewport 實際可視範圍精準設定（fitStage），
          避免 Safari 工具列伸縮時 dvh 與 fixed 中心對不齊造成偏移/歪斜；
-         這裡的 lvh/lvw 只是 JS 執行前的後備。 */
+         這裡的 dvh/dvw 只是 JS 執行前的後備。 */
       .stage {
         position: fixed; top: 50%; left: 50%;
         width: 100vh; height: 100vw;
-        width: 100lvh; height: 100lvw;
+        width: 100dvh; height: 100dvw;
         transform: translate(-50%, -50%) rotate(90deg);
         transform-origin: center center;
         background: #000;
       }
       @media (orientation: landscape) {
-        .stage { width: 100lvw; height: 100lvh; transform: translate(-50%, -50%); }
+        .stage { width: 100dvw; height: 100dvh; transform: translate(-50%, -50%); }
       }
-      /* 全畫面填滿：不內縮、不留 safe-area 空白、無上下黑邊/白邊專區，
-         背景與內容一路延伸到狀態列底下與螢幕底部 */
+      /* 狀態列正常顯示：舞台只佔狀態列下方的安全區，不覆蓋狀態列 */
       #screen-select, #screen-player { position: absolute; inset: 0; }
       .frame {
         position: absolute; inset: 0;
@@ -74,7 +71,17 @@
       }
 
       /* ===== 課程選擇 ===== */
-      #screen-select .frame { display: flex; flex-direction: column; padding: 3.2vmin 5%; }
+      #screen-select .frame {
+        display: flex; flex-direction: column;
+        padding: calc(3.2vmin + env(safe-area-inset-right, 0px)) calc(5% + env(safe-area-inset-bottom, 0px))
+                 calc(3.2vmin + env(safe-area-inset-left, 0px)) calc(5% + env(safe-area-inset-top, 0px));
+      }
+      @media (orientation: landscape) {
+        #screen-select .frame {
+          padding: calc(3.2vmin + env(safe-area-inset-top, 0px)) calc(5% + env(safe-area-inset-right, 0px))
+                   calc(3.2vmin + env(safe-area-inset-bottom, 0px)) calc(5% + env(safe-area-inset-left, 0px));
+        }
+      }
       .select-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
       .brand { display: flex; align-items: center; gap: 18px; min-width: 0; }
       .brand-logo { width: clamp(58px, 15vmin, 92px); height: clamp(58px, 15vmin, 92px); flex: none; object-fit: cover; border-radius: 22%; }
@@ -330,7 +337,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=6" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=7" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -414,20 +421,12 @@
     <script>
       "use strict";
 
-      /* ===== 舞台精準定位：全畫面填滿整個螢幕，含狀態列底下與底部 =====
-         直式時舞台寬=螢幕高、高=螢幕寬，旋轉 90 度正好填滿；橫式不旋轉直接填滿。
-         不做 safe-area 內縮：背景與內容一路延伸到最上方狀態列（時間、Wi-Fi、
-         電池）底下與螢幕底部，不留黑邊/白邊專區。
-         主畫面 App（standalone）時 iOS 回報的可視高度常把狀態列那欄扣掉，
-         所以改用實體螢幕尺寸（screen）當舞台大小，確保真的蓋滿；
-         一般瀏覽器則用 visualViewport，避免被工具列裁掉。 */
+      /* ===== 舞台精準定位：填滿狀態列下方的安全區 =====
+         直式時舞台寬=可視高、高=可視寬，旋轉 90 度正好填滿安全區；
+         橫式不旋轉直接填滿。狀態列（時間、Wi-Fi、電池）正常顯示，
+         內容不延伸覆蓋它；用 visualViewport 實際可視範圍，
+         避免被 Safari 工具列裁掉。 */
       var stageEl = document.querySelector(".stage");
-      function isStandalone() {
-        return window.navigator.standalone === true ||
-          (window.matchMedia &&
-            (window.matchMedia("(display-mode: standalone)").matches ||
-             window.matchMedia("(display-mode: fullscreen)").matches));
-      }
 
       /* 影片 iframe 16:9 以全身完整可見優先：高度放大到舞台的 106%，
          中心上移至 48%，只微裁頂部 YouTube 標題列、底部幾乎不裁，
@@ -461,13 +460,6 @@
           document.documentElement ? document.documentElement.clientHeight : 0);
         if (!vw || !vh) return;
         var portrait = vh > vw;
-        if (isStandalone() && window.screen) {
-          /* 主畫面 App：用實體螢幕尺寸填滿，連狀態列底下都蓋到 */
-          var sw = Math.min(window.screen.width, window.screen.height);
-          var sh = Math.max(window.screen.width, window.screen.height);
-          vw = Math.max(vw, portrait ? sw : sh);
-          vh = Math.max(vh, portrait ? sh : sw);
-        }
         stageEl.style.width = (portrait ? vh : vw) + "px";
         stageEl.style.height = (portrait ? vw : vh) + "px";
         stageEl.style.left = (vw / 2) + "px";
