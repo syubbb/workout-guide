@@ -108,16 +108,24 @@
 
       /* ===== 播放：影片滿版 + 白細框，文字疊在影片上 ===== */
       .video-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; }
+      /* YouTube iframe 完全不接收點擊：標題、logo、廣告等介面都點不到，不會跳轉 */
+      #yt-holder { position: absolute; inset: 0; pointer-events: none !important; }
       .video-wrap iframe {
         position: absolute; top: 50%; left: 50%;
         transform: translate(-50%, -50%);
         aspect-ratio: 16 / 9; min-width: 100%; min-height: 100%;
         border: 0; display: block; background: #000;
+        pointer-events: none !important;
       }
-      .shield { position: absolute; inset: 0; z-index: 2; }
+      /* 透明遮罩蓋滿整個播放畫面，攔截所有點擊；控制只走網頁自己的按鈕 */
+      .shield {
+        position: absolute; inset: 0; z-index: 4;
+        pointer-events: auto; touch-action: manipulation;
+        -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+      }
       .tap-play {
         position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-        z-index: 6; display: inline-flex; align-items: center; gap: 12px;
+        z-index: 7; display: inline-flex; align-items: center; gap: 12px;
         background: var(--paper); color: var(--ink); border-radius: 999px;
         padding: 16px 30px; min-height: 60px;
         font-family: var(--serif-tc); font-weight: 700; font-size: 19px;
@@ -131,7 +139,7 @@
           linear-gradient(to bottom, rgba(0,0,0,.52), rgba(0,0,0,0) 26%),
           linear-gradient(to top, rgba(0,0,0,.66), rgba(0,0,0,0) 34%);
       }
-      .hud { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 22px 92px; pointer-events: none; }
+      .hud { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 22px 92px; pointer-events: none; }
 
       .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
       .course-tag .en {
@@ -194,7 +202,7 @@
       .count.paused { opacity: .4; }
 
       .controls {
-        position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
         display: flex; align-items: center; justify-content: center; gap: 12px;
         padding: 0 22px 16px; pointer-events: none;
       }
@@ -220,15 +228,15 @@
       .ctl.main:active { background: #fff; }
       .loading {
         position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%);
-        background: var(--paper); color: var(--ink); pointer-events: none; z-index: 5;
+        background: var(--paper); color: var(--ink); pointer-events: none; z-index: 6;
         padding: 8px 20px 9px; white-space: nowrap;
         font-family: var(--serif-en); font-size: 14px; font-weight: 600; letter-spacing: .42em; text-indent: .2em;
       }
-      .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(247,245,240,.18); z-index: 5; }
+      .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(247,245,240,.18); z-index: 6; }
       .bar > div { height: 100%; width: 0%; background: var(--paper); transition: width .15s linear; }
 
       .done {
-        position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column;
+        position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column;
         align-items: center; justify-content: center; text-align: center;
         background: rgba(0,0,0,.55); padding: 24px;
       }
@@ -259,9 +267,9 @@
         <div class="frame">
           <div class="video-wrap" id="video-wrap">
             <div id="yt-holder"></div>
-            <div class="shield" id="shield"></div>
             <div class="shade"></div>
           </div>
+          <div class="shield" id="shield"></div>
 
           <div id="play-area">
             <div class="hud">
@@ -588,6 +596,14 @@
           events: {
             onReady: function () {
               playerReady = true;
+              /* 再保險一次：實際 iframe 元素也不接收任何點擊/焦點 */
+              try {
+                var ifr = player.getIframe();
+                if (ifr) {
+                  ifr.style.pointerEvents = "none";
+                  ifr.setAttribute("tabindex", "-1");
+                }
+              } catch (e) {}
               try { player.unMute(); player.setVolume(100); } catch (e) {}
               if (pendingPart && session) {
                 var p = pendingPart;
@@ -906,11 +922,17 @@
         list.appendChild(b);
       });
       updateVoiceButtons();
-      /* 點畫面（遮罩擋住 YouTube 介面，不會點去 YouTube）：暫停中點一下繼續 */
-      $("shield").addEventListener("click", function () {
+      /* 遮罩蓋滿畫面攔截所有點擊，iframe 本身 pointer-events:none，
+         點影片任何地方都不會跳去 YouTube；開始/暫停/上一個/跳過只用網頁按鈕。
+         點遮罩本身只做網頁自己的開始/繼續。 */
+      $("shield").addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
         if (state === "paused") resumeRun();
         else if (state === "ready") startRun();
       });
+      $("shield").addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      $("shield").addEventListener("dragstart", function (e) { e.preventDefault(); });
       $("tap-play").addEventListener("click", function () {
         hideTap();
         if (state === "running" || state === "paused" || state === "ready") {
