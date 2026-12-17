@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=13" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=13" />
-    <link rel="manifest" href="manifest.webmanifest?v=13" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=14" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=14" />
+    <link rel="manifest" href="manifest.webmanifest?v=14" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -196,23 +196,23 @@
         pointer-events: auto; touch-action: manipulation;
         -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
       }
-      /* 暫停／待開始時 YouTube 會把影片縮成卡片、露出標題／更多影片／
-         logo 並把背景變暗擋視線：用我們自己的全舞台不透明遮罩蓋住，
-         只留置中小播放圖示；我們的小字資訊與控制按鈕在遮罩上方照常可用，
-         按播放遮罩立刻消失 */
+      /* 暫停時要看得到當下影片畫面（人物姿勢）：遮罩全透明、不蓋黑，
+         只留置中小播放圖示，點畫面任何地方繼續播放。
+         YouTube 暫停時跳出的標題／更多影片不用黑遮罩蓋，改由
+         fitVideo 在暫停時加深上下裁切，把它們推出舞台外藏掉。 */
       .pause-mask {
         position: absolute; inset: 0; z-index: 4;
-        background: #000;
+        background: transparent;
         display: flex; align-items: center; justify-content: center;
         -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
       }
       .pause-play {
-        width: 64px; height: 64px; border-radius: 50%;
-        border: 1px solid rgba(247,245,240,.5);
-        background: rgba(247,245,240,.06);
+        width: 56px; height: 56px; border-radius: 50%;
+        border: 1px solid rgba(247,245,240,.55);
+        background: rgba(0,0,0,.45);
         display: flex; align-items: center; justify-content: center;
       }
-      .pause-play svg { width: 26px; height: 26px; margin-left: 3px; }
+      .pause-play svg { width: 22px; height: 22px; margin-left: 3px; }
       .tap-play {
         position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
         z-index: 7; display: inline-flex; align-items: center; gap: 12px;
@@ -355,7 +355,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=13" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=14" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -458,6 +458,10 @@
          內容比舞台矮時（桌面）只微上移，不裁頭。
          位置與寬高全用 inline style 設定，任何 CSS 規則（包括 YT API
          換上來的 #yt-holder inset:0）都蓋不掉。 */
+      /* 暫停時加深上下裁切（pausedCrop）：iframe 上下黑邊區加大，
+         影片本身位置與大小不變（仍垂直置中），YouTube 暫停介面的
+         標題列與底部更多影片被推到舞台外，不用黑遮罩蓋、畫面不黑 */
+      var pausedCrop = false;
       function fitVideo() {
         var wrap = document.getElementById("video-wrap");
         var ifr = wrap ? wrap.querySelector("iframe") : null;
@@ -466,7 +470,7 @@
         if (!cw || !ch) return;
         var vw = Math.min(cw * 1.12, Math.max(cw * 0.92, ch * 16 / 9 * 1.20));
         var vh = vw * 9 / 16;
-        var extra = ch * 0.14; /* iframe 上下黑邊區：YT 介面落在此處被裁掉 */
+        var extra = ch * (pausedCrop ? 0.32 : 0.14); /* iframe 上下黑邊區：YT 介面落在此處被裁掉，暫停時加深 */
         /* 座標都在舞台未旋轉的版面座標算（clientWidth=舞台長邊），
            舞台旋轉後自動對應手機方向，不可再交換軸 */
         /* 影片比舞台高：底部貼齊舞台底（腳完整），多出來的全從頂部裁
@@ -705,7 +709,16 @@
         $("tap-play").classList.remove("hidden");
       }
       function hideTap() { $("tap-play").classList.add("hidden"); }
-      function showPauseMask(on) { $("pause-mask").classList.toggle("hidden", !on); }
+      function showPauseMask(on) {
+        $("pause-mask").classList.toggle("hidden", !on);
+        /* 顯示暫停圖示時先加深裁切藏 YT 標題／更多影片；
+           隱藏時先不還原，等真正 PLAYING 再還原，避免按繼續的
+           瞬間暫停介面閃出來 */
+        if (on && !pausedCrop) { pausedCrop = true; fitVideo(); }
+      }
+      function clearPauseCrop() {
+        if (pausedCrop) { pausedCrop = false; fitVideo(); }
+      }
 
       function currentPart() { return session ? session.parts[partIdx] : null; }
       function currentSeg() {
@@ -798,6 +811,7 @@
                 setLoading(false);
                 hideTap();
                 showPauseMask(false);
+                clearPauseCrop();
               } else if (e.data === YT.PlayerState.BUFFERING) {
                 if (state === "running") setLoading(true);
               } else if (e.data === YT.PlayerState.PAUSED) {
@@ -810,8 +824,8 @@
                     if (state === "running") playNow();
                   }, 300);
                 } else if (state === "paused" || state === "ready") {
-                  /* 使用者按暫停：蓋乾淨遮罩，不讓 YouTube 暫停卡片
-                     的標題／更多影片／logo 露出來 */
+                  /* 使用者按暫停：透明遮罩只留小播放圖示，當下畫面
+                     照常看得到；YT 標題／更多影片靠加深裁切藏掉 */
                   hideTap();
                   setLoading(false);
                   showPauseMask(true);
@@ -900,6 +914,7 @@
           setLoading(false);
           hideTap();
           showPauseMask(false);
+          clearPauseCrop();
           return;
         }
         var now = Date.now();
