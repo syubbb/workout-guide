@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=15" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=15" />
-    <link rel="manifest" href="manifest.webmanifest?v=15" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=16" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=16" />
+    <link rel="manifest" href="manifest.webmanifest?v=16" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -348,7 +348,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=15" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=16" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -727,13 +727,72 @@
         try { return player && playerReady ? (player.getCurrentTime() || 0) : 0; }
         catch (e) { return 0; }
       }
+      /* ===== 假暫停：不真正 pause，避開 YouTube 中央播放/暫停圖示 =====
+         真正 pauseVideo/playVideo 時 YouTube 會在畫面中央閃出大圓
+         播放/暫停 logo 蓋住人物姿勢，且沒有參數可關。
+         改法：暫停時只靜音＋降到 0.25 倍速，並定時 seek 回暫停
+         時間點，畫面定格在當下姿勢（微幅慢動作循環、無聲音）；
+         繼續時恢復 1 倍速＋聲音直接接著播，不呼叫 playVideo，
+         中央 logo 完全不出現。倒數 tick 在暫停期間停住不動。 */
+      var freezeTime = null;
+      var freezeTimer = null;
+      var lastFreezeSeek = 0;
+      function playerState() {
+        try { return player && playerReady ? player.getPlayerState() : -1; }
+        catch (e) { return -1; }
+      }
+      function playMuted() {
+        if (!player || !playerReady) return;
+        try {
+          player.mute();
+          var ps = playerState();
+          if (ps !== 1 && ps !== 3) player.playVideo(); /* 緩衝中不重送，避免閃 logo */
+        } catch (e) {}
+      }
+      function freezeTick() {
+        if (freezeTime == null || !playerReady) return;
+        if (state !== "paused" && state !== "done") return;
+        var t = playerTime();
+        var now = Date.now();
+        if ((t > freezeTime + 0.18 || t < freezeTime - 0.18) && now - lastFreezeSeek > 500) {
+          lastFreezeSeek = now; /* 節流：seek 後時間回報有延遲，不連續重送造成緩衝轉圈 */
+          try { player.seekTo(freezeTime, true); } catch (e) {}
+        }
+      }
+      function freezeAt(t) {
+        freezeTime = (t == null ? playerTime() : t);
+        if (player && playerReady) {
+          try { player.mute(); player.setPlaybackRate(0.25); } catch (e) {}
+          playMuted(); /* 確保定格畫面有渲染出來（靜音播放中） */
+        }
+        if (freezeTimer) clearInterval(freezeTimer);
+        freezeTimer = setInterval(freezeTick, 120);
+      }
+      function clearFreeze() {
+        freezeTime = null;
+        if (freezeTimer) { clearInterval(freezeTimer); freezeTimer = null; }
+      }
       function playNow() {
         if (!player || !playerReady) return;
-        try { player.unMute(); player.setVolume(100); player.playVideo(); } catch (e) {}
+        /* 定格期間漂移太多（卡住等）才 seek 回暫停點；
+           一般情況直接恢復聲音接著播，畫面最乾淨、不閃 logo */
+        var drift = freezeTime == null ? 0 : playerTime() - freezeTime;
+        var backTo = freezeTime;
+        clearFreeze();
+        try {
+          player.setPlaybackRate(1);
+          player.unMute(); player.setVolume(100);
+          if (backTo != null && (drift > 0.6 || drift < -0.6)) player.seekTo(backTo, true);
+          /* 已在播放/緩衝中就不呼叫 playVideo，避免中央播放 logo 閃出 */
+          var ps = playerState();
+          if (ps !== 1 && ps !== 3) player.playVideo();
+        } catch (e) {}
       }
-      function pauseNow() {
+      /* 真正暫停只用在畫面已隱藏時（回課程頁），logo 看不到 */
+      function hardPause() {
+        clearFreeze();
         if (!player || !playerReady) return;
-        try { player.pauseVideo(); } catch (e) {}
+        try { player.setPlaybackRate(1); player.pauseVideo(); } catch (e) {}
       }
 
       /* 載入某堂課到指定秒數；autoplay=true 直接連續播放（含原聲） */
@@ -755,14 +814,23 @@
         pendingPart = null;
         if (loadedVideoId === part.def.videoId) {
           try { player.seekTo(t, true); } catch (e) {}
-          if (autoplay) playNow(); else pauseNow();
+          if (autoplay) playNow(); else freezeAt(t);
           return;
         }
         loadedVideoId = part.def.videoId;
         var opts = { videoId: part.def.videoId, startSeconds: t, endSeconds: part.def.end };
         try {
-          if (autoplay) { player.loadVideoById(opts); playNow(); }
-          else player.cueVideoById(opts);
+          if (autoplay) {
+            clearFreeze();
+            try { player.setPlaybackRate(1); player.unMute(); player.setVolume(100); } catch (e) {}
+            player.loadVideoById(opts); /* 載入即自動播放，不再呼叫 playVideo 閃 logo；被擋時看門狗重送 */
+          } else {
+            /* 暫停中換段：先靜音再載入並定格在目標時間，
+               不 cue（會跳大播放鈕）、不真正 pause（會閃 logo） */
+            try { player.mute(); } catch (e) {}
+            player.loadVideoById(opts);
+            freezeAt(t);
+          }
         } catch (e) {}
         fitVideo();
         setTimeout(fitVideo, 300);
@@ -800,9 +868,15 @@
               fitVideo(); /* 每次狀態變化都確認影片置中滿版 */
               if (e.data === YT.PlayerState.PLAYING) {
                 setLoading(false);
-                hideTap();
-                showPauseMask(false);
-                clearPauseCrop();
+                if (state === "running") {
+                  hideTap();
+                  showPauseMask(false);
+                  clearPauseCrop();
+                } else if (state === "paused") {
+                  /* 假暫停中影片本來就在靜音定格播放：
+                     遮罩與加深裁切保持，不露 YT 標題/更多影片 */
+                  showPauseMask(true);
+                }
               } else if (e.data === YT.PlayerState.BUFFERING) {
                 if (state === "running") setLoading(true);
               } else if (e.data === YT.PlayerState.PAUSED) {
@@ -815,8 +889,11 @@
                     if (state === "running") playNow();
                   }, 300);
                 } else if (state === "paused" || state === "ready") {
-                  /* 使用者按暫停：透明遮罩不放任何播放圖示，當下畫面
-                     照常看得到，點畫面任何地方繼續；YT 標題／更多影片靠加深裁切藏掉 */
+                  /* 使用者按暫停（假暫停，影片應仍在靜音定格播放）：
+                     透明遮罩不放任何播放圖示，當下畫面照常看得到，
+                     點畫面任何地方繼續；YT 標題／更多影片靠加深裁切藏掉。
+                     若播放器自己停下，靜音接回定格畫面。 */
+                  if (freezeTime != null && document.visibilityState === "visible") playMuted();
                   hideTap();
                   setLoading(false);
                   showPauseMask(true);
@@ -824,8 +901,13 @@
               } else if (e.data === YT.PlayerState.CUED || e.data === YT.PlayerState.UNSTARTED) {
                 /* 載入完成停在 cued/unstarted 時，若課程已在 running 直接播 */
                 if (state === "running") playNow();
+                else if (state === "paused" && freezeTime != null) playMuted();
               } else if (e.data === YT.PlayerState.ENDED) {
                 if (state === "running") advancePart();
+                else if ((state === "paused" || state === "done") && freezeTime != null) {
+                  try { player.seekTo(freezeTime, true); } catch (err) {}
+                  playMuted();
+                }
               }
             },
             onError: function () {
@@ -983,18 +1065,19 @@
       }
       function pauseRun() {
         state = "paused";
+        freezeAt(playerTime()); /* 靜音定格，不真正 pause，不閃中央暫停 logo */
         showPauseMask(true);
-        stopTick();
-        pauseNow();
+        stopTick(); /* 倒數與計時停住 */
         hideTap();
         setLoading(false);
         releaseWake();
-        renderStep();
+        renderStep(freezeTime);
       }
       function resumeRun() {
         state = "running";
         showPauseMask(false);
-        setLoading(true); /* 真正 PLAYING 時立刻消掉 */
+        /* 假暫停中影片一直在播，恢復聲音即可，不閃 logo 也不跳載入中 */
+        setLoading(playerState() !== 1);
         blockedSince = 0;
         renderStep();
         playNow();
@@ -1006,7 +1089,7 @@
         state = "done";
         showPauseMask(false);
         stopTick();
-        pauseNow();
+        freezeAt(playerTime()); /* 完成畫面下定格，不閃中央暫停 logo */
         hideTap();
         setLoading(false);
         releaseWake();
@@ -1021,6 +1104,7 @@
            在點課程的手勢內直接 loadVideoById 自動播放含原聲，
            載入中在影片真正 PLAYING 時立刻消失。 */
         state = "running";
+        clearFreeze();
         stopTick();
         hideTap();
         showPauseMask(false);
@@ -1041,9 +1125,10 @@
       function backToSelect() {
         state = "select";
         showPauseMask(false);
+        clearPauseCrop();
         stopTick();
         releaseWake();
-        pauseNow();
+        hardPause(); /* 畫面已隱藏，真正暫停的 logo 看不到 */
         hideTap();
         setLoading(false);
         elPlayer.classList.add("hidden");
@@ -1058,6 +1143,7 @@
           segIdx = segAt(currentPart(), t);
           renderStep(t);
           if (autoplay) { setLoading(true); blockedSince = 0; playNow(); }
+          else freezeAt(t); /* 暫停中跳段：定格到新時間點，繼續時從這裡播 */
         }
       }
       function moveSegStart(part, moveIndex) {
