@@ -7,15 +7,18 @@
     <meta name="description" content="站立燃脂、腿部深度放鬆、背部放鬆" />
     <meta name="theme-color" content="#000000" />
     <!-- 加入主畫面：名稱、扁平插畫伸展 Logo；以獨立 App（standalone）開啟，不用瀏覽器。
+         全畫面：viewport-fit=cover + black-translucent，內容延伸到最上方狀態列
+         （時間、Wi-Fi、電池）底下與螢幕底部，不留狀態列專用底色/空白；
+         改完要刪掉舊圖示重新加入主畫面才會套用。
          Premium 登入走課程頁的「登入 Premium」按鈕：點了跳出 Google 登入窗口
          （window.open 彈出 ServiceLogin?service=youtube），登入後關閉窗口回到 App。 -->
     <meta name="apple-mobile-web-app-title" content="伸展運動" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4" />
-    <link rel="manifest" href="manifest.webmanifest?v=4" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=5" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5" />
+    <link rel="manifest" href="manifest.webmanifest?v=5" />
     <title>伸展運動</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,7 +35,9 @@
         --sans-tc: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-      html, body { height: 100%; overscroll-behavior: none; }
+      /* 全畫面：高度用 large viewport（含狀態列底下與底部），
+         不用 svh（small viewport 會把狀態列那欄排除、留黑邊） */
+      html, body { height: 100%; height: 100lvh; overscroll-behavior: none; background: #000; }
       body {
         margin: 0; background: #000; color: var(--paper);
         font-family: var(--sans-tc);
@@ -47,21 +52,23 @@
       /* ===== 整體橫向：手機直拿，內容旋轉 90 度填滿全螢幕 =====
          尺寸與位置由 JS 依 visualViewport 實際可視範圍精準設定（fitStage），
          避免 Safari 工具列伸縮時 dvh 與 fixed 中心對不齊造成偏移/歪斜；
-         這裡的 svh/svw 只是 JS 執行前的後備。 */
+         這裡的 lvh/lvw 只是 JS 執行前的後備。 */
       .stage {
         position: fixed; top: 50%; left: 50%;
         width: 100vh; height: 100vw;
-        width: 100svh; height: 100svw;
+        width: 100lvh; height: 100lvw;
         transform: translate(-50%, -50%) rotate(90deg);
         transform-origin: center center;
         background: #000;
       }
       @media (orientation: landscape) {
-        .stage { width: 100svw; height: 100svh; transform: translate(-50%, -50%); }
+        .stage { width: 100lvw; height: 100lvh; transform: translate(-50%, -50%); }
       }
+      /* 全畫面填滿：不內縮、不留 safe-area 空白、無上下黑邊/白邊專區，
+         背景與內容一路延伸到狀態列底下與螢幕底部 */
+      #screen-select, #screen-player { position: absolute; inset: 0; }
       .frame {
-        position: absolute; inset: 12px;
-        border: 3px solid var(--paper);
+        position: absolute; inset: 0;
         overflow: hidden; background: #000;
         container-type: size;
       }
@@ -134,6 +141,8 @@
         transition: border-color .2s, background .2s;
       }
       .login-btn:active { border-color: var(--paper); background: rgba(247,245,240,.1); }
+      /* 已登入：顯示「登入中」，文字淡一點表示完成，不再叫使用者登入 */
+      .login-btn.logged-in { color: var(--dim); }
       .login-note {
         margin: 0; font-size: 12px; font-weight: 300; letter-spacing: .14em;
         line-height: 1.6; color: var(--dim); text-align: right;
@@ -322,7 +331,7 @@
         <div class="frame">
           <div class="select-top">
             <div class="brand">
-              <img class="brand-logo" src="icon-192.png?v=4" alt="伸展運動 Logo" width="192" height="192" />
+              <img class="brand-logo" src="icon-192.png?v=5" alt="伸展運動 Logo" width="192" height="192" />
               <div>
                 <div class="brand-en">Stretch &amp; Release</div>
                 <h1 class="brand-tc">伸展運動</h1>
@@ -406,15 +415,20 @@
     <script>
       "use strict";
 
-      /* ===== 舞台精準定位：依 visualViewport 實際可視範圍設定像素尺寸與中心 =====
-         Safari 工具列伸縮會讓 dvh 與 fixed 的 50% 中心對不齊，畫面就偏移看起來歪；
-         改用 JS 量測可視範圍：直式時舞台寬=可視高、高=可視寬，旋轉 90 度正好填滿；
-         橫式不旋轉直接填滿。工具列/方向改變時自動重算，影片與文字永遠正。 */
+      /* ===== 舞台精準定位：全畫面填滿整個螢幕，含狀態列底下與底部 =====
+         直式時舞台寬=螢幕高、高=螢幕寬，旋轉 90 度正好填滿；橫式不旋轉直接填滿。
+         不做 safe-area 內縮：背景與內容一路延伸到最上方狀態列（時間、Wi-Fi、
+         電池）底下與螢幕底部，不留黑邊/白邊專區。
+         主畫面 App（standalone）時 iOS 回報的可視高度常把狀態列那欄扣掉，
+         所以改用實體螢幕尺寸（screen）當舞台大小，確保真的蓋滿；
+         一般瀏覽器則用 visualViewport，避免被工具列裁掉。 */
       var stageEl = document.querySelector(".stage");
-      var safeProbe = document.createElement("div");
-      safeProbe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;" +
-        "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);";
-      document.body.appendChild(safeProbe);
+      function isStandalone() {
+        return window.navigator.standalone === true ||
+          (window.matchMedia &&
+            (window.matchMedia("(display-mode: standalone)").matches ||
+             window.matchMedia("(display-mode: fullscreen)").matches));
+      }
 
       /* 影片 iframe 強制 16:9 放大 112% 滿版裁切並上移：頂部裁掉 YouTube 標題列，
          底部 logo 由控制列蓋住，人物置中；
@@ -439,31 +453,24 @@
       }
       function fitStage() {
         var vv = window.visualViewport;
-        var vw = vv ? vv.width : window.innerWidth;
-        var vh = vv ? vv.height : window.innerHeight;
-        var ox = vv ? vv.offsetLeft : 0;
-        var oy = vv ? vv.offsetTop : 0;
+        var vw = Math.max(vv ? vv.width : 0, window.innerWidth || 0,
+          document.documentElement ? document.documentElement.clientWidth : 0);
+        var vh = Math.max(vv ? vv.height : 0, window.innerHeight || 0,
+          document.documentElement ? document.documentElement.clientHeight : 0);
         if (!vw || !vh) return;
         var portrait = vh > vw;
+        if (isStandalone() && window.screen) {
+          /* 主畫面 App：用實體螢幕尺寸填滿，連狀態列底下都蓋到 */
+          var sw = Math.min(window.screen.width, window.screen.height);
+          var sh = Math.max(window.screen.width, window.screen.height);
+          vw = Math.max(vw, portrait ? sw : sh);
+          vh = Math.max(vh, portrait ? sh : sw);
+        }
         stageEl.style.width = (portrait ? vh : vw) + "px";
         stageEl.style.height = (portrait ? vw : vh) + "px";
-        stageEl.style.left = (ox + vw / 2) + "px";
-        stageEl.style.top = (oy + vh / 2) + "px";
+        stageEl.style.left = (vw / 2) + "px";
+        stageEl.style.top = (vh / 2) + "px";
         stageEl.style.transform = "translate(-50%, -50%)" + (portrait ? " rotate(90deg)" : "");
-        /* 安全區避開瀏海/Home 指示條；旋轉後對應邊：
-           舞台左=手機上（瀏海）、上=手機右、右=手機下、下=手機左 */
-        var cs = getComputedStyle(safeProbe);
-        var sat = parseFloat(cs.paddingTop) || 0, sar = parseFloat(cs.paddingRight) || 0;
-        var sab = parseFloat(cs.paddingBottom) || 0, sal = parseFloat(cs.paddingLeft) || 0;
-        var ins = portrait
-          ? { top: sar, right: sab, bottom: sal, left: sat }
-          : { top: sat, right: sar, bottom: sab, left: sal };
-        document.querySelectorAll(".frame").forEach(function (f) {
-          f.style.top = Math.max(12, ins.top) + "px";
-          f.style.right = Math.max(12, ins.right) + "px";
-          f.style.bottom = Math.max(12, ins.bottom) + "px";
-          f.style.left = Math.max(12, ins.left) + "px";
-        });
         fitVideo();
       }
       fitStage();
@@ -1081,12 +1088,70 @@
       updateVoiceButtons();
       /* 登入 Premium：加入主畫面後在 App 裡點，跳出 Google 登入窗口直接登入，
          不跳去瀏覽器、也不只開 accounts.google.com 首頁；
-         登入完成關閉窗口（iOS 點完成／✕）就回到 App。 */
-      $("login-btn").addEventListener("click", function () {
+         登入完成關閉窗口（iOS 點完成／✕）就回到 App。
+         關閉後記住已登入（localStorage），按鈕改顯示「登入中」，
+         之後每次打開都直接顯示登入中，不再叫使用者登入；
+         同時自動重新整理一次，讓 Premium 對嵌入影片生效。
+         已顯示登入中時仍可點，萬一登入過期可重新登入。 */
+      var LOGIN_KEY = "stretch-premium-logged-in";
+      var loginBtn = $("login-btn");
+      function isLoggedIn() {
+        try { return localStorage.getItem(LOGIN_KEY) === "1"; } catch (e) { return false; }
+      }
+      function renderLoginBtn() {
+        var on = isLoggedIn();
+        loginBtn.textContent = on ? "登入中" : "登入 Premium";
+        loginBtn.classList.toggle("logged-in", on);
+        loginBtn.setAttribute("aria-label", on ? "已登入 Premium，點此可重新登入" : "登入 Premium");
+      }
+      renderLoginBtn();
+      var loginWin = null;
+      var loginWatching = false;
+      var loginTimer = null;
+      function finishLogin() {
+        if (!loginWatching) return;
+        loginWatching = false;
+        if (loginTimer) { clearInterval(loginTimer); loginTimer = null; }
+        try { localStorage.setItem(LOGIN_KEY, "1"); } catch (e) {}
+        renderLoginBtn();
+        location.reload();
+      }
+      /* 回到 App 前景時確認登入窗口真的關了才收尾，
+         避免切去別的 App 拿密碼回來就誤判登入完成 */
+      function checkLoginReturn() {
+        if (!loginWatching) return;
+        setTimeout(function () {
+          if (!loginWatching) return;
+          var closed = false;
+          try { closed = !loginWin || loginWin.closed; } catch (e) { closed = true; }
+          if (closed || document.hasFocus()) finishLogin();
+        }, 600);
+      }
+      loginBtn.addEventListener("click", function () {
         var loginUrl = "https://accounts.google.com/ServiceLogin?service=youtube";
         var win = window.open(loginUrl, "_blank", "popup=yes,width=480,height=720");
-        if (!win) window.open(loginUrl, "_blank");
+        if (!win) win = window.open(loginUrl, "_blank");
         if (win) { try { win.focus(); } catch (e) {} }
+        if (!win) return;
+        loginWin = win;
+        loginWatching = true;
+        if (loginTimer) clearInterval(loginTimer);
+        loginTimer = setInterval(function () {
+          var closed = false;
+          try { closed = win.closed; } catch (e) { closed = true; }
+          if (closed) finishLogin();
+        }, 500);
+      });
+      /* iOS 主畫面 App 的登入窗口是蓋在 App 上的表單，
+         若 win.closed 偵測不到，靠 App 回到前景／重新取得焦點判斷窗口已關閉 */
+      var loginWentHidden = false;
+      document.addEventListener("visibilitychange", function () {
+        if (!loginWatching) return;
+        if (document.visibilityState === "hidden") loginWentHidden = true;
+        else if (loginWentHidden) { loginWentHidden = false; checkLoginReturn(); }
+      });
+      window.addEventListener("focus", function () {
+        if (loginWatching) checkLoginReturn();
       });
       /* 遮罩蓋滿畫面攔截所有點擊，iframe 本身 pointer-events:none，
          點影片任何地方都不會跳去 YouTube；開始/暫停/上一個/跳過只用網頁按鈕。
