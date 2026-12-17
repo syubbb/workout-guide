@@ -21,7 +21,7 @@
         --sans-tc: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-      html, body { height: 100%; }
+      html, body { height: 100%; overscroll-behavior: none; }
       body {
         margin: 0; background: #000; color: var(--paper);
         font-family: var(--sans-tc);
@@ -33,16 +33,20 @@
       svg.ic { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
       svg.ic .fill { fill: currentColor; stroke: none; }
 
-      /* ===== 整體橫向：手機直拿，內容旋轉 90 度填滿全螢幕 ===== */
+      /* ===== 整體橫向：手機直拿，內容旋轉 90 度填滿全螢幕 =====
+         尺寸與位置由 JS 依 visualViewport 實際可視範圍精準設定（fitStage），
+         避免 Safari 工具列伸縮時 dvh 與 fixed 中心對不齊造成偏移/歪斜；
+         這裡的 svh/svw 只是 JS 執行前的後備。 */
       .stage {
         position: fixed; top: 50%; left: 50%;
         width: 100vh; height: 100vw;
-        width: 100dvh; height: 100dvw;
+        width: 100svh; height: 100svw;
         transform: translate(-50%, -50%) rotate(90deg);
+        transform-origin: center center;
         background: #000;
       }
       @media (orientation: landscape) {
-        .stage { width: 100dvw; height: 100dvh; transform: translate(-50%, -50%); }
+        .stage { width: 100svw; height: 100svh; transform: translate(-50%, -50%); }
       }
       .frame {
         position: absolute; inset: 12px;
@@ -105,15 +109,21 @@
       .icon-btn:active { border-color: var(--paper); background: rgba(247,245,240,.1); }
       .icon-btn svg { width: 20px; height: 20px; flex: none; }
       .icon-btn.off { color: var(--dim); }
+      .select-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+      a.icon-btn { text-decoration: none; color: var(--paper); white-space: nowrap; letter-spacing: .14em; text-indent: 0; padding: 10px 16px; }
 
       /* ===== 播放：影片滿版 + 白細框，文字疊在影片上 ===== */
-      .video-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; }
+      .video-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; container-type: size; }
       /* YouTube iframe 完全不接收點擊：標題、logo、廣告等介面都點不到，不會跳轉 */
       #yt-holder { position: absolute; inset: 0; pointer-events: none !important; }
+      /* 影片強制 16:9 滿版裁切（cover），不拉伸、不變形；
+         JS fitVideo 會再依實際像素精準設定寬高，這裡是後備。 */
       .video-wrap iframe {
         position: absolute; top: 50%; left: 50%;
         transform: translate(-50%, -50%);
-        aspect-ratio: 16 / 9; min-width: 100%; min-height: 100%;
+        aspect-ratio: 16 / 9;
+        width: max(100cqw, 177.78cqh);
+        height: max(100cqh, 56.25cqw);
         border: 0; display: block; background: #000;
         pointer-events: none !important;
       }
@@ -257,7 +267,14 @@
               <h1 class="brand-tc">運動語音引導</h1>
               <div class="brand-rule"></div>
             </div>
-            <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
+            <div class="select-actions">
+              <a class="icon-btn" id="btn-yt-login" target="_blank" rel="noopener"
+                 href="https://accounts.google.com/ServiceLogin?service=youtube&amp;uilel=3&amp;passive=true&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Dzh-TW%26next%3D%252Fsignin_passive%26feature%3Dpassive&amp;hl=zh-TW">
+                <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.2c1.4-3.4 4-5.1 7.2-5.1s5.8 1.7 7.2 5.1"/></svg>
+                <span>登入 YouTube</span>
+              </a>
+              <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
+            </div>
           </div>
           <div class="course-list" id="course-list"></div>
         </div>
@@ -329,6 +346,70 @@
     <script src="https://www.youtube.com/iframe_api"></script>
     <script>
       "use strict";
+
+      /* ===== 舞台精準定位：依 visualViewport 實際可視範圍設定像素尺寸與中心 =====
+         Safari 工具列伸縮會讓 dvh 與 fixed 的 50% 中心對不齊，畫面就偏移看起來歪；
+         改用 JS 量測可視範圍：直式時舞台寬=可視高、高=可視寬，旋轉 90 度正好填滿；
+         橫式不旋轉直接填滿。工具列/方向改變時自動重算，影片與文字永遠正。 */
+      var stageEl = document.querySelector(".stage");
+      var safeProbe = document.createElement("div");
+      safeProbe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;" +
+        "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);";
+      document.body.appendChild(safeProbe);
+
+      /* 影片 iframe 強制 16:9 滿版裁切（cover）：寬高成比例，絕不拉伸變形 */
+      function fitVideo() {
+        var wrap = document.getElementById("video-wrap");
+        var ifr = wrap ? wrap.querySelector("iframe") : null;
+        if (!wrap || !ifr) return;
+        var cw = wrap.clientWidth, ch = wrap.clientHeight;
+        if (!cw || !ch) return;
+        var w = Math.max(cw, ch * 16 / 9);
+        ifr.style.width = w + "px";
+        ifr.style.height = (w * 9 / 16) + "px";
+      }
+      function fitStage() {
+        var vv = window.visualViewport;
+        var vw = vv ? vv.width : window.innerWidth;
+        var vh = vv ? vv.height : window.innerHeight;
+        var ox = vv ? vv.offsetLeft : 0;
+        var oy = vv ? vv.offsetTop : 0;
+        if (!vw || !vh) return;
+        var portrait = vh > vw;
+        stageEl.style.width = (portrait ? vh : vw) + "px";
+        stageEl.style.height = (portrait ? vw : vh) + "px";
+        stageEl.style.left = (ox + vw / 2) + "px";
+        stageEl.style.top = (oy + vh / 2) + "px";
+        stageEl.style.transform = "translate(-50%, -50%)" + (portrait ? " rotate(90deg)" : "");
+        /* 安全區避開瀏海/Home 指示條；旋轉後對應邊：
+           舞台左=手機上（瀏海）、上=手機右、右=手機下、下=手機左 */
+        var cs = getComputedStyle(safeProbe);
+        var sat = parseFloat(cs.paddingTop) || 0, sar = parseFloat(cs.paddingRight) || 0;
+        var sab = parseFloat(cs.paddingBottom) || 0, sal = parseFloat(cs.paddingLeft) || 0;
+        var ins = portrait
+          ? { top: sar, right: sab, bottom: sal, left: sat }
+          : { top: sat, right: sar, bottom: sab, left: sal };
+        document.querySelectorAll(".frame").forEach(function (f) {
+          f.style.top = Math.max(12, ins.top) + "px";
+          f.style.right = Math.max(12, ins.right) + "px";
+          f.style.bottom = Math.max(12, ins.bottom) + "px";
+          f.style.left = Math.max(12, ins.left) + "px";
+        });
+        fitVideo();
+      }
+      fitStage();
+      window.addEventListener("resize", fitStage);
+      window.addEventListener("orientationchange", function () {
+        fitStage();
+        setTimeout(fitStage, 60);
+        setTimeout(fitStage, 350);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", fitStage);
+        window.visualViewport.addEventListener("scroll", fitStage);
+      }
+      /* 鎖住頁面不被橡皮筋捲動拉偏（按鈕與登入連結的點擊不受影響） */
+      document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
 
       var IC = {
         play: '<svg class="ic" viewBox="0 0 24 24"><path class="fill" d="M8 5.5v13l11-6.5z"/></svg>',
@@ -603,6 +684,7 @@
                   ifr.style.pointerEvents = "none";
                   ifr.setAttribute("tabindex", "-1");
                 }
+                fitStage(); /* iframe 出現後立刻依 16:9 精準滿版 */
               } catch (e) {}
               try { player.unMute(); player.setVolume(100); } catch (e) {}
               if (pendingPart && session) {
@@ -808,6 +890,7 @@
         $("done-area").classList.add("hidden");
         elSelect.classList.add("hidden");
         elPlayer.classList.remove("hidden");
+        fitStage(); /* 播放畫面顯示後重算，影片 16:9 滿版不歪 */
         loadPart(0, null, false);
       }
       function backToSelect() {
