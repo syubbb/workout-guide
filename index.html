@@ -109,8 +109,12 @@
       .icon-btn:active { border-color: var(--paper); background: rgba(247,245,240,.1); }
       .icon-btn svg { width: 20px; height: 20px; flex: none; }
       .icon-btn.off { color: var(--dim); }
-      .select-actions { display: flex; align-items: center; gap: 10px; flex: none; }
-      a.icon-btn { text-decoration: none; color: var(--paper); white-space: nowrap; letter-spacing: .14em; text-indent: 0; padding: 10px 16px; }
+      .select-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none; }
+      /* 登入說明小字：不放登入連結，避免 iOS 跳轉 YouTube app / 空網頁 */
+      .login-note {
+        margin: 0; font-size: 12px; font-weight: 300; letter-spacing: .14em;
+        line-height: 1.6; color: var(--dim); text-align: right;
+      }
 
       /* ===== 播放：影片滿版 + 白細框，文字疊在影片上 ===== */
       .video-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; container-type: size; }
@@ -268,12 +272,8 @@
               <div class="brand-rule"></div>
             </div>
             <div class="select-actions">
-              <a class="icon-btn" id="btn-yt-login" target="_blank" rel="noopener"
-                 href="https://accounts.google.com/ServiceLogin?service=youtube&amp;uilel=3&amp;passive=true&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Dzh-TW%26next%3D%252Fsignin_passive%26feature%3Dpassive&amp;hl=zh-TW">
-                <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.2c1.4-3.4 4-5.1 7.2-5.1s5.8 1.7 7.2 5.1"/></svg>
-                <span>登入 YouTube</span>
-              </a>
               <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
+              <p class="login-note">在 Safari 登入 Google 帳號後，回來重新整理</p>
             </div>
           </div>
           <div class="course-list" id="course-list"></div>
@@ -408,7 +408,7 @@
         window.visualViewport.addEventListener("resize", fitStage);
         window.visualViewport.addEventListener("scroll", fitStage);
       }
-      /* 鎖住頁面不被橡皮筋捲動拉偏（按鈕與登入連結的點擊不受影響） */
+      /* 鎖住頁面不被橡皮筋捲動拉偏（按鈕的點擊不受影響） */
       document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
 
       var IC = {
