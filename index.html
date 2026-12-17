@@ -7,7 +7,8 @@
     <meta name="description" content="站立燃脂、腿部深度放鬆、背部放鬆" />
     <meta name="theme-color" content="#000000" />
     <!-- 加入主畫面：名稱、扁平插畫伸展 Logo；以獨立 App（standalone）開啟，不用瀏覽器。
-         Premium 登入走課程頁的「登入 Premium」按鈕（accounts.google.com），在 App 內登入。 -->
+         Premium 登入走課程頁的「登入 Premium」按鈕：點了跳出 Google 登入窗口
+         （window.open 彈出 ServiceLogin?service=youtube），登入後關閉窗口回到 App。 -->
     <meta name="apple-mobile-web-app-title" content="伸展運動" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -123,7 +124,7 @@
       .icon-btn svg { width: 20px; height: 20px; flex: none; }
       .icon-btn.off { color: var(--dim); }
       .select-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none; }
-      /* 登入 Premium 小按鈕：連 accounts.google.com（不經 youtube.com，避免跳 YouTube app） */
+      /* 登入 Premium 小按鈕：window.open 跳出 Google 登入窗口，不跳瀏覽器 */
       .login-btn {
         display: inline-flex; align-items: center; justify-content: center;
         border: 1px solid var(--faint); border-radius: 999px;
@@ -330,7 +331,7 @@
             </div>
             <div class="select-actions">
               <button class="icon-btn voice-toggle" type="button" aria-label="語音開關"></button>
-              <a class="login-btn" href="https://accounts.google.com/">登入 Premium</a>
+              <button class="login-btn" id="login-btn" type="button">登入 Premium</button>
               <p class="login-note">加入主畫面：分享 → 加入主畫面</p>
             </div>
           </div>
@@ -1078,6 +1079,15 @@
         list.appendChild(b);
       });
       updateVoiceButtons();
+      /* 登入 Premium：加入主畫面後在 App 裡點，跳出 Google 登入窗口直接登入，
+         不跳去瀏覽器、也不只開 accounts.google.com 首頁；
+         登入完成關閉窗口（iOS 點完成／✕）就回到 App。 */
+      $("login-btn").addEventListener("click", function () {
+        var loginUrl = "https://accounts.google.com/ServiceLogin?service=youtube";
+        var win = window.open(loginUrl, "_blank", "popup=yes,width=480,height=720");
+        if (!win) window.open(loginUrl, "_blank");
+        if (win) { try { win.focus(); } catch (e) {} }
+      });
       /* 遮罩蓋滿畫面攔截所有點擊，iframe 本身 pointer-events:none，
          點影片任何地方都不會跳去 YouTube；開始/暫停/上一個/跳過只用網頁按鈕。
          點遮罩本身只做網頁自己的開始/繼續。 */
